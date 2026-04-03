@@ -1,0 +1,359 @@
+<div class="flex flex-col h-full px-8 pt-8 pb-4 gap-6">
+
+  <!-- Header -->
+  <div class="flex justify-between items-end shrink-0">
+    <div>
+      <h2 class="text-4xl font-extrabold tracking-tight text-on-surface">Danh Sách Khách Hàng</h2>
+      <p class="text-on-surface-variant font-medium mt-1">Quản lý & cập nhật thông tin khách hàng</p>
+    </div>
+    <div class="flex items-center bg-surface-container-lowest p-2 rounded-xl shadow-sm border border-outline-variant/15">
+      <button onclick="openModal()"
+        class="flex items-center gap-2 bg-gradient-to-br from-primary to-primary-container text-on-primary px-4 py-2.5 rounded-lg font-bold text-sm hover:brightness-110 transition-all active:scale-95">
+        <span class="material-symbols-outlined text-lg">person_add</span>Thêm Khách Hàng
+      </button>
+      <div class="h-8 w-px bg-outline-variant/30 mx-3"></div>
+      <button onclick="exportExcel()"
+        class="flex items-center gap-2 text-on-surface-variant font-bold text-sm px-4 py-2.5 hover:bg-surface-container-low rounded-lg transition-all">
+        <span class="material-symbols-outlined text-lg">download</span>Xuất Excel
+      </button>
+      <button onclick="toggleFilter()"
+        class="flex items-center gap-2 text-on-surface-variant font-bold text-sm px-4 py-2.5 hover:bg-surface-container-low rounded-lg transition-all">
+        <span class="material-symbols-outlined text-lg">filter_list</span>Bộ Lọc
+      </button>
+    </div>
+  </div>
+
+  <!-- Flash messages -->
+  <% if (messages.success && messages.success.length > 0) { %>
+  <div class="bg-green-50 border border-green-200 text-green-700 text-sm rounded-xl px-4 py-3 font-medium">
+    <%= messages.success[0] %>
+  </div>
+  <% } %>
+  <% if (messages.error && messages.error.length > 0) { %>
+  <div class="bg-red-50 border border-red-200 text-red-600 text-sm rounded-xl px-4 py-3 font-medium">
+    <%= messages.error[0] %>
+  </div>
+  <% } %>
+
+  <!-- Filter Bar -->
+  <div id="filter-bar" class="hidden gap-3 flex-wrap items-center bg-surface-container-lowest rounded-xl border border-outline-variant/15 p-4">
+    <form method="GET" action="/customers" class="flex gap-3 flex-wrap items-center w-full">
+      <input type="hidden" name="month" value="<%= selectedMonth %>" />
+      <input type="hidden" name="year"  value="<%= selectedYear %>" />
+      <div class="relative flex-1 min-w-[180px]">
+        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">search</span>
+        <input name="search" value="<%= filters.search %>" placeholder="Tìm tên, SĐT..."
+          class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg pl-9 pr-4 py-2 text-sm outline-none" />
+      </div>
+      <select name="loai" class="bg-surface-container-low border border-outline-variant/30 rounded-lg px-3 py-2 text-sm outline-none">
+        <option value="">Tất cả loại CT</option>
+        <% ['Nhà Phố','Nhà ở Riêng lẻ','Biệt thự','Văn phòng','Căn hộ'].forEach(o => { %>
+        <option value="<%= o %>" <%= filters.fLoai === o ? 'selected' : '' %>><%= o %></option>
+        <% }) %>
+      </select>
+      <select name="tt" class="bg-surface-container-low border border-outline-variant/30 rounded-lg px-3 py-2 text-sm outline-none">
+        <option value="">Tất cả trạng thái</option>
+        <% ['Đồng ý','Đóng','Đang xem xét','Báo giá'].forEach(o => { %>
+        <option value="<%= o %>" <%= filters.fTT === o ? 'selected' : '' %>><%= o %></option>
+        <% }) %>
+      </select>
+      <select name="nguon" class="bg-surface-container-low border border-outline-variant/30 rounded-lg px-3 py-2 text-sm outline-none">
+        <option value="">Tất cả nguồn</option>
+        <% ['FB MKT','Zalo','Giới thiệu','Website','Google'].forEach(o => { %>
+        <option value="<%= o %>" <%= filters.fNguon === o ? 'selected' : '' %>><%= o %></option>
+        <% }) %>
+      </select>
+      <button type="submit" class="bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold hover:brightness-110 transition-all">Lọc</button>
+      <a href="/customers" class="flex items-center gap-1 text-on-surface-variant text-sm font-bold px-3 py-2 hover:bg-surface-container-high rounded-lg transition-all">
+        <span class="material-symbols-outlined text-sm">close</span>Reset
+      </a>
+    </form>
+  </div>
+
+  <!-- Table -->
+  <div class="flex-1 bg-surface-container-lowest rounded-xl border border-outline-variant/15 flex flex-col overflow-hidden shadow-sm">
+    <div class="overflow-x-auto custom-scrollbar flex-1">
+      <table class="w-full text-left" style="min-width:1200px">
+        <thead class="sticky top-0 bg-surface-container-low/90 backdrop-blur-md z-20 border-b border-outline-variant/15">
+          <tr>
+            <% ['Tuần/Ngày','Loại CT/Nhu Cầu','Thông Tin KH','Nội Dung','Ghi Chú','Dự Chi','Trạng Thái','Thao Tác'].forEach(h => { %>
+            <th class="py-4 px-5 text-[10px] uppercase tracking-widest font-black text-on-surface-variant whitespace-nowrap"><%= h %></th>
+            <% }) %>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-outline-variant/10">
+          <% if (customers.length === 0) { %>
+          <tr>
+            <td colspan="8" class="py-16 text-center text-on-surface-variant/50">
+              <span class="material-symbols-outlined text-5xl block mb-3">search_off</span>
+              <p class="text-sm font-medium">Không tìm thấy khách hàng nào</p>
+            </td>
+          </tr>
+          <% } %>
+          <% customers.forEach(r => { %>
+          <%
+            const sc = {
+              'Đồng ý': 'bg-green-100 text-green-700',
+              'Đóng': 'bg-tertiary-container text-on-tertiary',
+              'Đang xem xét': 'bg-amber-container text-amber',
+              'Báo giá':      'bg-secondary-container text-on-secondary-container',
+            }[r.trangThai] || '';
+          %>
+          <tr class="hover:bg-surface-container-low/50 transition-colors cursor-default group"
+              onmouseenter="showTip(event,<%= r.id %>)" onmouseleave="hideTip()">
+            <td class="py-5 px-5">
+              <div class="font-bold text-primary text-sm tabular-nums">#W<%= r.tuan %>-<%= String(r.tt).padStart(2,'0') %></div>
+              <div class="text-[11px] text-on-surface-variant font-medium mt-0.5"><%= r.ngay||'—' %></div>
+            </td>
+            <td class="py-5 px-5">
+              <div class="flex flex-wrap gap-1.5">
+                <span class="px-2 py-0.5 bg-secondary-container text-on-secondary-container text-[10px] font-bold rounded uppercase"><%= r.loai||'—' %></span>
+                <span class="px-2 py-0.5 bg-outline-variant/20 text-on-surface text-[10px] font-bold rounded uppercase"><%= r.nhuCau||'—' %></span>
+              </div>
+            </td>
+            <td class="py-5 px-5">
+              <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-lg bg-surface-container-highest flex items-center justify-center text-on-surface-variant font-bold text-xs shrink-0">
+                  <%= (r.ten||'?').split(' ').slice(-2).map(w=>w[0]).join('').toUpperCase().slice(0,2) %>
+                </div>
+                <div>
+                  <div class="font-bold text-sm"><%= r.ten||'—' %></div>
+                  <div class="text-[11px] text-on-surface-variant"><%= r.sdt||'—' %></div>
+                  <% if (r.nguon) { %><div class="text-[10px] text-on-surface-variant/60"><%= r.nguon %></div><% } %>
+                </div>
+              </div>
+            </td>
+            <td class="py-5 px-5 max-w-[200px]">
+              <p class="text-xs text-on-surface-variant line-clamp-2 leading-relaxed"><%= r.noiDung||'—' %></p>
+            </td>
+            <td class="py-5 px-5 max-w-[180px]">
+              <p class="text-xs text-on-surface-variant line-clamp-2 leading-relaxed"><%= r.note||'—' %></p>
+            </td>
+            <td class="py-5 px-5 text-right">
+              <div class="font-bold text-sm text-on-surface"><%= r.duChi||'—' %></div>
+              <% if (r.nguoiPT) { %><div class="text-[10px] text-on-surface-variant"><%= r.nguoiPT %></div><% } %>
+            </td>
+            <td class="py-5 px-5" onmouseenter="hideTip()">
+              <div class="flex justify-center">
+                <div class="relative status-wrapper">
+                  <!-- Badge hiển thị -->
+                  <button
+                    onclick="toggleStatusMenu(event, <%= r.id %>)"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer hover:brightness-90 transition-all <%= sc %>"
+                    title="Nhấp để đổi trạng thái">
+                    <%= r.trangThai||'—' %>
+                    <span class="material-symbols-outlined" style="font-size:11px">expand_more</span>
+                  </button>
+
+                  <!-- Dropdown menu -->
+                  <div id="status-menu-<%= r.id %>"
+                    class="hidden absolute z-50 top-full mt-1 left-1/2 -translate-x-1/2 bg-surface-container-lowest border border-outline-variant/20 rounded-xl shadow-lg overflow-hidden"
+                    style="min-width:140px">
+                    <% ['Đồng ý','Đang xem xét','Báo giá','Đóng'].forEach(opt => { %>
+                    <%
+                      const optCls = {
+                        'Đồng ý': 'bg-green-100 text-green-700',
+                        'Đóng': 'bg-tertiary-container text-on-tertiary',
+                        'Đang xem xét': 'bg-amber-container text-amber',
+                        'Báo giá':      'bg-secondary-container text-on-secondary-container',
+                      }[opt] || '';
+                    %>
+                    <button
+                      onclick="changeStatus(<%= r.id %>, '<%= opt %>', this)"
+                      class="flex items-center gap-2 w-full px-3 py-2.5 text-left text-xs hover:bg-surface-container-low transition-colors <%= r.trangThai === opt ? 'font-bold' : 'font-medium' %>">
+                      <span class="inline-block w-2 h-2 rounded-full <%= optCls %>"></span>
+                      <%= opt %>
+                      <% if (r.trangThai === opt) { %>
+                      <span class="material-symbols-outlined ml-auto text-primary" style="font-size:14px">check</span>
+                      <% } %>
+                    </button>
+                    <% }) %>
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td class="py-5 px-5" onmouseenter="hideTip()">
+              <div class="flex items-center gap-2 justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <button
+                  class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-all"
+                  title="Sửa"
+                  data-id="<%= r.id %>"
+                  data-tuan="<%= r.tuan %>"
+                  data-ngay="<%= r.ngay %>"
+                  data-ten="<%= r.ten %>"
+                  data-sdt="<%= r.sdt %>"
+                  data-loai="<%= r.loai %>"
+                  data-nhucau="<%= r.nhuCau %>"
+                  data-duchi="<%= r.duChi %>"
+                  data-trangthai="<%= r.trangThai %>"
+                  data-staffid="<%= r.staffId || '' %>"
+                  data-nguon="<%= r.nguon %>"
+                  data-nnd="<%= r.nnd %>"
+                  data-email="<%= r.email %>"
+                  data-noidung="<%= r.noiDung || '' %>"
+                  data-note="<%= r.note || '' %>"
+                  data-diadiem="<%= r.diaDiem || '' %>"
+                  data-ngayhen="<%= r.ngayHen ? new Date(r.ngayHen).toISOString().slice(0,16) : '' %>"
+                  onclick="openModalFromBtn(this)">
+                  <span class="material-symbols-outlined text-sm">edit</span>
+                </button>
+                <form method="POST" action="/customers/<%= r.id %>?_method=DELETE"
+                  onsubmit="return confirm('Xoá khách hàng này?')" style="display:inline">
+                  <input type="hidden" name="_method" value="DELETE" />
+                  <button type="submit"
+                    class="p-1.5 rounded-lg hover:bg-error-container text-on-surface-variant hover:text-tertiary transition-all" title="Xoá">
+                    <span class="material-symbols-outlined text-sm">delete</span>
+                  </button>
+                </form>
+              </div>
+            </td>
+          </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="bg-surface-container-low px-6 py-3 flex justify-between items-center border-t border-outline-variant/15 shrink-0">
+      <div class="text-xs text-on-surface-variant font-medium">
+        Hiển thị <span class="text-on-surface font-bold"><%= customers.length %></span>
+        trong <span class="text-on-surface font-bold"><%= pagination.total %></span> khách hàng
+      </div>
+      <% if (pagination.totalPages > 1) { %>
+      <div class="flex items-center gap-1">
+        <% if (pagination.page > 1) { %>
+        <a href="?page=<%= pagination.page - 1 %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&loai=<%= filters.fLoai %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
+          class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-colors">
+          <span class="material-symbols-outlined text-sm">chevron_left</span>
+        </a>
+        <% } %>
+        <% for(let i=1; i<=pagination.totalPages; i++) { %>
+        <a href="?page=<%= i %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&loai=<%= filters.fLoai %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
+          class="w-8 h-8 flex items-center justify-center text-xs font-bold rounded-lg transition-colors
+                 <%= i === pagination.page ? 'bg-primary text-white shadow-sm' : 'text-on-surface-variant hover:bg-surface-container-high' %>">
+          <%= i %>
+        </a>
+        <% } %>
+        <% if (pagination.page < pagination.totalPages) { %>
+        <a href="?page=<%= pagination.page + 1 %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&loai=<%= filters.fLoai %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
+          class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-colors">
+          <span class="material-symbols-outlined text-sm">chevron_right</span>
+        </a>
+        <% } %>
+      </div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<script>
+  function toggleFilter() {
+    const fb = document.getElementById('filter-bar');
+    fb.classList.toggle('hidden');
+    fb.classList.toggle('flex');
+  }
+
+  function exportExcel() {
+    const rows = customersData.map(r => ({
+      'STT': r.tt, 'Tuần': r.tuan, 'Ngày': r.ngay,
+      'Loại CT': r.loai, 'Nhu cầu': r.nhuCau,
+      'Tên KH': r.ten, 'SĐT': r.sdt, 'Email': r.email,
+      'Dự chi': r.duChi, 'Trạng thái': r.trangThai,
+      'Người PT': r.nguoiPT, 'Nguồn': r.nguon,
+      'Nội dung': r.noiDung, 'Ghi chú': r.note,
+    }));
+    const ws = XLSX.utils.json_to_sheet(rows);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'KH');
+    const d = new Date();
+    XLSX.writeFile(wb, `CBS_CRM_${d.getDate().toString().padStart(2,'0')}${(d.getMonth()+1).toString().padStart(2,'0')}${d.getFullYear()}.xlsx`);
+  }
+
+  // Map màu badge theo trạng thái
+const statusClass = {
+  'Đồng ý': 'bg-green-100 text-green-700',
+  'Đóng': 'bg-tertiary-container text-on-tertiary',
+  'Đang xem xét': 'bg-amber-container text-amber',
+  'Báo giá':      'bg-secondary-container text-on-secondary-container',
+};
+
+function toggleStatusMenu(e, id) {
+  e.stopPropagation();
+  // Đóng tất cả menu khác
+  document.querySelectorAll('[id^="status-menu-"]').forEach(m => {
+    if (m.id !== `status-menu-${id}`) m.classList.add('hidden');
+  });
+  document.getElementById(`status-menu-${id}`).classList.toggle('hidden');
+}
+
+async function changeStatus(id, newStatus, btnEl) {
+  try {
+    const res = await fetch(`/customers/${id}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trangThai: newStatus }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.message);
+
+    // Cập nhật badge không reload trang
+    const menu   = document.getElementById(`status-menu-${id}`);
+    const badge  = menu.previousElementSibling;
+    const cls    = statusClass[newStatus] || '';
+
+    // Đổi màu + text badge
+    badge.className = badge.className
+      .replace(/bg-\S+/g, '').replace(/text-\S+/g, '').trim();
+    badge.className += ` inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer hover:brightness-90 transition-all ${cls}`;
+    badge.childNodes[0].textContent = newStatus;
+
+    // Cập nhật dấu check trong menu
+    menu.querySelectorAll('button').forEach(b => {
+      const icon = b.querySelector('.material-symbols-outlined');
+      if (icon) icon.remove();
+      b.classList.remove('font-bold');
+      b.classList.add('font-medium');
+    });
+    const activeBtn = btnEl;
+    activeBtn.classList.add('font-bold');
+    activeBtn.classList.remove('font-medium');
+    const check = document.createElement('span');
+    check.className = 'material-symbols-outlined ml-auto text-primary';
+    check.style.fontSize = '14px';
+    check.textContent = 'check';
+    activeBtn.appendChild(check);
+
+    menu.classList.add('hidden');
+  } catch (err) {
+    alert('Không thể cập nhật trạng thái: ' + err.message);
+  }
+}
+
+// Click bên ngoài → đóng tất cả menu
+document.addEventListener('click', () => {
+  document.querySelectorAll('[id^="status-menu-"]').forEach(m => m.classList.add('hidden'));
+});
+
+function openModalFromBtn(btn) {
+  const d = btn.dataset;
+  openModal({
+    id:         d.id,
+    tuan:       d.tuan,
+    ngay:       d.ngay,
+    ten:        d.ten,
+    sdt:        d.sdt,
+    loai:       d.loai,
+    nhuCau:     d.nhucau,
+    duChi:      d.duchi,
+    trangThai:  d.trangthai,
+    staffId:    d.staffid,
+    nguon:      d.nguon,
+    nnd:        d.nnd,
+    email:      d.email,
+    noiDung:    d.noidung,
+    note:       d.note,
+    diaDiem:    d.diadiem,
+    ngayHen:    d.ngayhen,
+  });
+}
+</script>

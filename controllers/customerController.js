@@ -1,0 +1,181 @@
+const { Customer, Staff } = require("../models");
+const { Op } = require("sequelize");
+
+const PER_PAGE = 10;
+
+module.exports = {
+    // Danh sách khách hàng
+    async index(req, res) {
+        const page = parseInt(req.query.page) || 1;
+        const search = req.query.search || "";
+        const fLoai = req.query.loai || "";
+        const fTT = req.query.tt || "";
+        const fNguon = req.query.nguon || "";
+        const month = parseInt(req.query.month) || new Date().getMonth() + 1;
+        const year = parseInt(req.query.year) || new Date().getFullYear();
+
+        const where = {};
+
+        // Filter theo tháng
+        const monthStr = String(month).padStart(2, "0");
+        where.ngay = { [Op.like]: `%/${monthStr}/${year}%` };
+
+        // Filter khác
+        if (search) where[Op.or] = [
+            { ten: { [Op.like]: `%${search}%` } },
+            { sdt: { [Op.like]: `%${search}%` } },
+            { noiDung: { [Op.like]: `%${search}%` } },
+        ];
+        if (fLoai) where.loai = fLoai;
+        if (fTT) where.trangThai = fTT;
+        if (fNguon) where.nguon = fNguon;
+
+        const { count, rows } = await Customer.findAndCountAll({
+            where,
+            include: [{ model: Staff }],
+            order: [["createdAt", "DESC"]],
+            limit: PER_PAGE,
+            offset: (page - 1) * PER_PAGE,
+        });
+
+        const staffList = await Staff.findAll({ where: { active: true } });
+        const totalPages = Math.ceil(count / PER_PAGE);
+
+        res.locals.customers = rows;
+        res.locals.staffList = staffList;
+        res.locals.selectedMonth = month;
+        res.locals.selectedYear = year;
+
+        res.render("customers/index", {
+            title: "Danh Sách Khách Hàng",
+            user: req.session.user,
+            customers: rows,
+            staffList,
+            pagination: { page, totalPages, total: count },
+            filters: { search, fLoai, fTT, fNguon },
+            selectedMonth: month,
+            selectedYear: year,
+            messages: {
+                error: req.flash("error"),
+                success: req.flash("success"),
+            },
+        });
+    },
+    // Thêm khách hàng
+    async store(req, res) {
+        try {
+            const count = await Customer.count();
+            const staff = req.body.staffId
+                ? await Staff.findByPk(req.body.staffId)
+                : null;
+
+            await Customer.create({
+                tt: count + 1,
+                tuan: req.body.tuan || 1,
+                ngay: req.body.ngay || "",
+                ten: req.body.ten,
+                sdt: req.body.sdt || "",
+                loai: req.body.loai || "",
+                nhuCau: req.body.nhuCau || "",
+                duChi: req.body.duChi || "",
+                trangThai: req.body.trangThai || "",
+                nguoiPT: staff?.ten || req.body.nguoiPT || "",
+                staffId: req.body.staffId || null,
+                nguon: req.body.nguon || "",
+                // nnd: req.body.nnd || "",
+                // email: req.body.email || "",
+                noiDung: req.body.noiDung || "",
+                note: req.body.note || "",
+                // ngayHen: req.body.ngayHen || null,
+                // diaDiem: req.body.diaDiem || "",
+                ghiChuHen: req.body.ghiChuHen || "",
+            });
+
+            req.flash("success", "Thêm khách hàng thành công!");
+            res.redirect("/customers");
+        } catch (err) {
+            console.error(err);
+            req.flash("error", "Có lỗi xảy ra");
+            res.redirect("/customers");
+        }
+    },
+
+    // Cập nhật khách hàng
+    async update(req, res) {
+        try {
+            const customer = await Customer.findByPk(req.params.id);
+            if (!customer) {
+                req.flash("error", "Không tìm thấy khách hàng");
+                return res.redirect("/customers");
+            }
+
+            const staff = req.body.staffId
+                ? await Staff.findByPk(req.body.staffId)
+                : null;
+
+            await customer.update({
+                tuan: req.body.tuan,
+                ngay: req.body.ngay,
+                ten: req.body.ten,
+                sdt: req.body.sdt,
+                loai: req.body.loai,
+                nhuCau: req.body.nhuCau,
+                duChi: req.body.duChi,
+                trangThai: req.body.trangThai,
+                nguoiPT: staff?.ten || req.body.nguoiPT || "",
+                staffId: req.body.staffId || null,
+                nguon: req.body.nguon,
+                // nnd: req.body.nnd,
+                // email: req.body.email,
+                noiDung: req.body.noiDung,
+                note: req.body.note,
+                // ngayHen: req.body.ngayHen || null,
+                // diaDiem: req.body.diaDiem || "",
+                ghiChuHen: req.body.ghiChuHen || "",
+            });
+
+            req.flash("success", "Cập nhật thành công!");
+            res.redirect("/customers");
+        } catch (err) {
+            console.error(err);
+            req.flash("error", "Có lỗi xảy ra");
+            res.redirect("/customers");
+        }
+    },
+
+    // Xóa khách hàng
+    async destroy(req, res) {
+        try {
+            await Customer.destroy({ where: { id: req.params.id } });
+
+            // Cập nhật lại số thứ tự
+            const remaining = await Customer.findAll({ order: [["tt", "ASC"]] });
+            for (let i = 0; i < remaining.length; i++) {
+                await remaining[i].update({ tt: i + 1 });
+            }
+
+            req.flash("success", "Xóa thành công!");
+            res.redirect("/customers");
+        } catch (err) {
+            console.error(err);
+            req.flash("error", "Có lỗi xảy ra");
+            res.redirect("/customers");
+        }
+    },
+
+    // Cập nhật nhanh trạng thái (inline)
+    async updateStatus(req, res) {
+        try {
+            const customer = await Customer.findByPk(req.params.id);
+            if (!customer) return res.status(404).json({ ok: false, message: "Không tìm thấy" });
+
+            const { trangThai } = req.body;
+            await customer.update({ trangThai });
+
+            return res.json({ ok: true, trangThai });
+        } catch (err) {
+            console.error(err);
+            return res.status(500).json({ ok: false, message: "Lỗi server" });
+        }
+    },
+};

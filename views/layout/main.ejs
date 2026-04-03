@@ -1,0 +1,478 @@
+<!DOCTYPE html>
+<html lang="vi" class="light">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>
+        <%= title %> — CBS Vietnam CRM
+    </title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap"
+        rel="stylesheet" />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+
+    <script id="tailwind-config">
+        tailwind.config = {
+            darkMode: "class",
+            theme: {
+                extend: {
+                    colors: {
+                        "surface": "#f7f9fb",
+                        "surface-container-lowest": "#ffffff",
+                        "surface-container-low": "#f2f4f6",
+                        "surface-container": "#eceef0",
+                        "surface-container-high": "#e6e8ea",
+                        "surface-container-highest": "#e0e3e5",
+                        "on-surface": "#191c1e",
+                        "on-surface-variant": "#3e4942",
+                        "primary": "#c0131a",
+                        "on-primary": "#ffffff",
+                        "primary-container": "#a01018",
+                        "on-primary-container": "#ffffff",
+                        "primary-fixed": "#ffd2d3",
+                        "on-primary-fixed": "#3d0005",
+                        "secondary-container": "#d0e1fb",
+                        "on-secondary-container": "#54647a",
+                        "tertiary": "#bc0036",
+                        "on-tertiary": "#ffffff",
+                        "tertiary-container": "#e4204a",
+                        "outline-variant": "#bdcac0",
+                        "amber": "#b45309",
+                        "amber-container": "#fef3c7",
+                        "error-container": "#ffdad6",
+                    },
+                    fontFamily: { sans: ["Inter", "system-ui", "sans-serif"] },
+                },
+            },
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+            vertical-align: middle;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: #bdcac0;
+            border-radius: 10px;
+        }
+
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .tooltip-card {
+            position: fixed;
+            z-index: 9999;
+            display: none;
+            width: 320px;
+            pointer-events: none;
+        }
+
+        .sidebar {
+            transition: width 0.25s ease;
+            overflow: hidden;
+        }
+        .sidebar.collapsed { width: 72px; }
+        .sidebar .sidebar-text { 
+            transition: opacity 0.15s ease, width 0.25s ease;
+            white-space: nowrap;
+            overflow: hidden;
+        }
+        .sidebar.collapsed .sidebar-text { opacity: 0; width: 0; }
+        .sidebar.collapsed .sidebar-logo-text { display: none; }
+        .sidebar.collapsed .sidebar-add-btn span.btn-text { display: none; }
+        .sidebar.collapsed .sidebar-add-btn { padding: 12px; justify-content: center; }
+        .sidebar.collapsed nav a { padding-left: 0; padding-right: 0; justify-content: center; margin-left: 0; border-radius: 12px; margin: 2px 12px; }
+        .sidebar.collapsed .sidebar-footer { display: none; }
+        .sidebar.collapsed #sidebar-toggle .material-symbols-outlined {
+            transform: rotate(180deg);
+        }
+    </style>
+</head>
+
+<body class="bg-surface text-on-surface overflow-hidden" style="font-family:'Inter',sans-serif">
+    <div class="flex h-screen w-full">
+
+        <!-- SIDEBAR -->
+        <aside id="sidebar" class="sidebar bg-surface-container-low flex flex-col h-screen py-6 w-64 shrink-0">
+            <!-- Logo + Toggle -->
+        <div class="px-4 mb-8 flex items-center justify-between">
+            <div class="flex items-center gap-3 pl-2">
+                <div class="w-10 h-10 bg-primary rounded-lg flex items-center justify-center text-white font-black text-sm shadow-sm shrink-0">
+                    CBS
+                </div>
+                <div class="sidebar-logo-text">
+                    <h1 class="text-base font-bold text-on-surface leading-tight">CRM Khách Hàng</h1>
+                    <p class="text-[10px] uppercase tracking-wider text-on-surface-variant font-bold">Bộ Phận Kinh Doanh</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Nav -->
+        <nav class="flex-1 space-y-1">
+            <a href="/"
+                class="nav-link flex items-center gap-4 px-6 py-3 transition-colors cursor-pointer
+                <%= currentPath === '/' ? 'bg-white text-primary font-bold rounded-l-full ml-4 pl-4 shadow-sm' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high' %>"
+                title="Dashboard">
+                <span class="material-symbols-outlined text-xl shrink-0">dashboard</span>
+                <span class="sidebar-text text-[13px] uppercase tracking-[0.025em]">Dashboard</span>
+            </a>
+            <a href="/customers"
+                class="nav-link flex items-center gap-4 px-6 py-3 transition-colors cursor-pointer
+                <%= currentPath === '/customers' ? 'bg-white text-primary font-bold rounded-l-full ml-4 pl-4 shadow-sm' : 'text-on-surface-variant hover:text-on-surface hover:bg-surface-container-high' %>"
+                title="Khách Hàng">
+                <span class="material-symbols-outlined text-xl shrink-0">group</span>
+                <span class="sidebar-text text-[13px] uppercase tracking-[0.025em]">Khách Hàng</span>
+            </a>
+        </nav>
+
+        <!-- Add button -->
+        <div class="px-4 mt-4">
+            <button onclick="document.getElementById('modal-bg').classList.remove('hidden'); document.getElementById('modal-bg').classList.add('flex')"
+                class="sidebar-add-btn w-full bg-gradient-to-br from-primary to-primary-container text-on-primary py-3 rounded-lg font-bold text-sm shadow-md hover:opacity-90 active:scale-95 transition-all flex items-center justify-center gap-2"
+                title="Thêm Khách Hàng">
+                <span class="material-symbols-outlined text-lg shrink-0">person_add</span>
+                <span class="sidebar-text btn-text">Thêm Khách Hàng</span>
+            </button>
+        </div>
+
+        <div class="px-4 mt-2">
+            <button onclick="toggleSidebar()" id="sidebar-toggle"
+                class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg border border-outline-variant/30 hover:bg-surface-container-high text-on-surface-variant hover:text-on-surface transition-all group"
+                title="Thu gọn sidebar">
+                <span class="material-symbols-outlined text-lg shrink-0 transition-transform group-hover:-translate-x-0.5">keyboard_double_arrow_left</span>
+                <span class="sidebar-text text-[12px] font-semibold uppercase tracking-widest">Thu gọn</span>
+            </button>
+        </div>
+
+        <!-- Footer -->
+        <div class="sidebar-footer mt-auto border-t border-outline-variant/15 pt-4">
+            <div class="px-6 pt-2">
+                <div class="text-[10px] font-bold uppercase tracking-widest text-on-surface-variant/50 text-center">
+                    CBS Vietnam © 2026
+                </div>
+            </div>
+        </div>
+</aside>
+
+        <!-- MAIN -->
+        <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
+
+            <!-- TOPBAR -->
+            <header class="bg-surface flex justify-between items-center px-8 h-16 w-full border-b border-outline-variant/15 shrink-0">
+                <div class="flex items-center gap-6 flex-1">
+                    <div class="text-xl font-black text-primary tracking-tighter">CBS Vietnam</div>
+                    
+                    <div class="relative w-full max-w-md">
+                        <span class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">search</span>
+                        <input id="search-top" oninput="onSearchTop(this.value)"
+                            class="w-full bg-surface-container-low border-none rounded-lg pl-10 pr-4 py-2 text-sm focus:ring-2 focus:ring-primary/20 placeholder:text-on-surface-variant/50 outline-none"
+                            placeholder="Tìm khách hàng..." type="text" />
+                    </div>
+
+                    <!-- Month Picker -->
+                    <div class="relative" id="month-picker-wrapper">
+                        <button onclick="toggleMonthPicker()"
+                            class="flex items-center gap-2 px-4 py-1.5 bg-surface-container-high hover:bg-surface-container-highest rounded-xl text-sm font-medium text-primary border border-primary/10 hover:border-primary/30 transition-all">
+                            <span class="material-symbols-outlined text-sm">calendar_today</span>
+                            <span id="month-display">Tháng <%= String(selectedMonth).padStart(2, '0') %>, <%= selectedYear %></span>
+                        </button>
+                        <div id="month-dropdown"
+                            class="hidden absolute top-full mt-2 left-0 z-50 bg-white rounded-2xl border border-outline-variant/20 shadow-xl w-72">
+                            <div class="flex items-center justify-between px-4 py-3 border-b border-outline-variant/10 bg-surface-container-low rounded-t-2xl">
+                                <button onclick="changeYear(-1)" class="p-1.5 rounded-lg hover:bg-surface-container-high transition-colors">
+                                    <span class="material-symbols-outlined text-sm">chevron_left</span>
+                                </button>
+                                <span id="year-display" class="font-bold text-on-surface"><%= selectedYear %></span>
+                                <button onclick="changeYear(1)" class="p-1.5 rounded-lg hover:bg-surface-container-high transition-colors">
+                                    <span class="material-symbols-outlined text-sm">chevron_right</span>
+                                </button>
+                            </div>
+                            <div class="grid grid-cols-4 gap-2 p-4" id="month-grid"></div>
+                            <div class="px-4 pb-4">
+                                <button onclick="selectCurrentMonth()"
+                                    class="w-full py-2 text-sm font-semibold text-primary hover:bg-primary/5 rounded-xl transition-all border border-primary/20">
+                                    Về tháng hiện tại
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-4 ml-4">
+                    <button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-full transition-all">
+                        <span class="material-symbols-outlined">notifications</span>
+                    </button>
+                    <button class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-full transition-all">
+                        <span class="material-symbols-outlined">settings</span>
+                    </button>
+                </div>
+
+                <div class="h-8 w-px bg-outline-variant/30 mx-1"></div>
+
+                <!-- User Dropdown -->
+                <div class="relative" id="user-dropdown-wrapper">
+                    <button onclick="toggleUserDropdown()"
+                        class="flex items-center gap-3 hover:bg-surface-container-high px-3 py-2 rounded-xl transition-all">
+                        <div class="text-right">
+                            <div class="text-sm font-semibold text-on-surface leading-tight"><%= user.ten %></div>
+                            <div class="text-[10px] text-on-surface-variant">
+                                <%= user.isManager ? 'Quản Lý' : 'Nhân Viên' %>
+                            </div>
+                        </div>
+                        <div class="w-9 h-9 bg-primary rounded-full flex items-center justify-center text-white font-bold text-sm shadow shrink-0">
+                            <%= (user.ten || 'U').split(' ').slice(-2).map(w => w[0]).join('').toUpperCase().slice(0, 2) %>
+                        </div>
+                    </button>
+
+                    <!-- Dropdown Menu -->
+                    <div id="user-dropdown" class="hidden absolute right-0 top-full mt-2 w-52 bg-white rounded-xl border border-outline-variant/20 shadow-lg overflow-hidden z-50">
+                        <div class="px-4 py-3 border-b border-outline-variant/10 bg-surface-container-low">
+                            <div class="flex items-center gap-3">
+                                <div class="w-10 h-10 bg-primary rounded-full flex items-center justify-center text-white font-bold text-sm shrink-0">
+                                    <%= (user.ten || 'U').split(' ').slice(-2).map(w => w[0]).join('').toUpperCase().slice(0, 2) %>
+                                </div>
+                                <div>
+                                    <div class="font-semibold text-sm text-on-surface"><%= user.ten %></div>
+                                    <div class="text-[11px] text-on-surface-variant">
+                                        <%= user.isManager ? 'Quản Lý' : 'Nhân Viên' %>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="py-1">
+                            <div class="h-px bg-outline-variant/20 mx-3 my-1"></div>
+                            <a href="/logout"
+                                class="flex items-center gap-3 px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors font-medium">
+                                <span class="material-symbols-outlined text-sm">logout</span>
+                                Đăng Xuất
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- PAGE CONTENT -->
+            <div class="flex-1 overflow-auto custom-scrollbar">
+                <%- body %>
+            </div>
+        </main>
+    </div>
+
+    <script id="customers-json" type="application/json"><%- JSON.stringify((locals.customers||[]).map(c=>({id:c.id,ten:c.ten,sdt:c.sdt,email:c.email,loai:c.loai,nhuCau:c.nhuCau,duChi:c.duChi,trangThai:c.trangThai,nguoiPT:c.nguoiPT,nguon:c.nguon,nnd:c.nnd,ngay:c.ngay,noiDung:c.noiDung,note:c.note,ngayHen:c.ngayHen}))) %></script>
+    <!-- TOOLTIP CARD -->
+    <div id="tooltip-card" class="tooltip-card">
+        <div class="bg-white rounded-xl border border-outline-variant/20 shadow-2xl overflow-hidden"
+            style="box-shadow: 0 24px 48px -12px rgba(25,28,30,0.18)">
+            <div id="tip-header" class="bg-surface-container-low px-4 py-3 border-b border-outline-variant/10"></div>
+            <div id="tip-rows" class="divide-y divide-outline-variant/10"></div>
+            <div id="tip-blocks"></div>
+        </div>
+    </div>
+
+    <!-- MODAL THÊM/SỬA KHÁCH HÀNG -->
+    <%- include('../partials/customer-modal') %>
+
+    <script>
+        // ── Month Picker ──────────────────────────────────────────
+        let currentMonth = <%= selectedMonth %>;
+        let currentYear = <%= selectedYear %>;
+        let viewYear = currentYear;
+
+        const MONTHS = ["Th.1", "Th.2", "Th.3", "Th.4", "Th.5", "Th.6", "Th.7", "Th.8", "Th.9", "Th.10", "Th.11", "Th.12"];
+
+        function renderMonthGrid() {
+            const grid = document.getElementById('month-grid');
+            const now = new Date();
+            grid.innerHTML = MONTHS.map((m, i) => {
+                const isSelected = currentMonth === i + 1 && currentYear === viewYear;
+                const isCurrentMonth = now.getMonth() === i && now.getFullYear() === viewYear;
+                const cls = isSelected
+                    ? 'bg-primary text-white shadow-sm'
+                    : isCurrentMonth
+                        ? 'bg-primary/10 text-primary border border-primary/20'
+                        : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface';
+                return `<button onclick="selectMonth(${i + 1})" class="py-2 rounded-xl text-sm font-semibold transition-all ${cls}">${m}</button>`;
+            }).join('');
+            document.getElementById('year-display').textContent = viewYear;
+        }
+
+        function toggleMonthPicker() {
+            const dd = document.getElementById('month-dropdown');
+            dd.classList.toggle('hidden');
+            if (!dd.classList.contains('hidden')) renderMonthGrid();
+        }
+
+        function changeYear(delta) {
+            viewYear += delta;
+            renderMonthGrid();
+        }
+
+        function selectMonth(month) {
+            currentMonth = month;
+            currentYear  = viewYear;
+            document.getElementById('month-display').textContent =
+                `Tháng ${String(month).padStart(2,'0')}, ${viewYear}`;
+            document.getElementById('month-dropdown').classList.add('hidden');
+
+            // Giữ nguyên các params hiện tại, chỉ đổi month/year
+            const url = new URL(window.location.href);
+            url.searchParams.set('month', month);
+            url.searchParams.set('year',  viewYear);
+            window.location.href = url.toString();
+        }
+
+        function selectCurrentMonth() {
+            const now = new Date();
+            selectMonth(now.getMonth() + 1);
+            viewYear = now.getFullYear();
+        }
+
+        // Đóng month picker khi click ra ngoài
+        document.addEventListener('click', function (e) {
+            const wrapper = document.getElementById('month-picker-wrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                document.getElementById('month-dropdown').classList.add('hidden');
+            }
+        });
+
+        // ── Tooltip ───────────────────────────────────────────────
+        const STATUS_CFG = {
+            'Đồng ý': { bg: 'bg-green-100', txt: 'text-green-700' },
+            'Chưa phù hợp': { bg: 'bg-tertiary-container', txt: 'text-on-tertiary' },
+            'Đang xem xét': { bg: 'bg-amber-container', txt: 'text-amber' },
+            'Báo giá': { bg: 'bg-secondary-container', txt: 'text-on-secondary-container' },
+        };
+
+        function initials(name) {
+            return (name || '?').split(' ').slice(-2).map(w => w[0]).join('').toUpperCase().slice(0, 2);
+        }
+
+        function statusBadge(tt) {
+            const c = STATUS_CFG[tt];
+            if (!c) return '—';
+            return `<span class="inline-flex items-center gap-1 ${c.bg} ${c.txt} px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide whitespace-nowrap">${tt}</span>`;
+        }
+
+        // Dữ liệu khách hàng từ server
+        window.customersData = JSON.parse(document.getElementById('customers-json').textContent || '[]');
+
+        function showTip(e, id) {
+            const r = customersData.find(x => x.id === id);
+            if (!r) return;
+
+            const tip = document.getElementById('tooltip-card');
+
+            document.getElementById('tip-header').innerHTML = `
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg bg-surface-container-highest flex items-center justify-center text-on-surface-variant font-bold text-sm">
+                        ${initials(r.ten)}
+                    </div>
+                    <div>
+                        <div class="font-bold text-sm text-on-surface">${r.ten || '—'}</div>
+                        <div class="text-[11px] text-on-surface-variant mt-0.5">${r.loai || ''} ${r.ngay ? '· ' + r.ngay : ''}</div>
+                    </div>
+                    ${r.trangThai ? `<div class="ml-auto">${statusBadge(r.trangThai)}</div>` : ''}
+                </div>`;
+
+            const rows = [
+                r.sdt && ['SĐT', `<span class="text-primary font-bold">${r.sdt}</span>`],
+                r.email && ['Email', r.email],
+                r.nhuCau && ['Nhu cầu', r.nhuCau],
+                r.duChi && ['Dự chi', `<span class="text-primary font-bold">${r.duChi}</span>`],
+                r.nguoiPT && ['Người PT', r.nguoiPT],
+                r.nguon && ['Nguồn', r.nguon],
+                r.nnd && ['NNĐ', r.nnd],
+            ].filter(Boolean);
+
+            document.getElementById('tip-rows').innerHTML = rows.map(([l, v]) => `
+                <div class="flex justify-between items-baseline gap-3 px-4 py-2.5">
+                    <span class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant shrink-0">${l}</span>
+                    <span class="text-xs text-on-surface text-right leading-relaxed">${v}</span>
+                </div>`).join('');
+
+            let blocks = '';
+            if (r.noiDung) blocks += `<div class="mx-3 mb-2 mt-1 p-3 bg-surface-container-low rounded-lg border-l-2 border-primary/30"><div class="text-[9px] font-black uppercase tracking-widest text-primary mb-1.5">Nội Dung</div><p class="text-[11.5px] text-on-surface-variant leading-relaxed">${r.noiDung}</p></div>`;
+            if (r.note) blocks += `<div class="mx-3 mb-3 p-3 bg-surface-container-low rounded-lg border-l-2 border-outline-variant/50"><div class="text-[9px] font-black uppercase tracking-widest text-on-surface-variant mb-1.5">Ghi Chú</div><p class="text-[11.5px] text-on-surface-variant leading-relaxed">${r.note}</p></div>`;
+            document.getElementById('tip-blocks').innerHTML = blocks;
+
+            tip.style.display = 'block';
+            tip.style.left = '-9999px';
+            tip.style.top = '-9999px';
+
+            requestAnimationFrame(() => {
+                const tw = tip.offsetWidth, th = tip.offsetHeight;
+                let x = e.clientX + 16, y = e.clientY + 10;
+                if (x + tw > window.innerWidth - 12) x = e.clientX - tw - 16;
+                if (y + th > window.innerHeight - 12) y = e.clientY - th - 10;
+                tip.style.left = Math.max(6, x) + 'px';
+                tip.style.top = Math.max(6, y) + 'px';
+            });
+        }
+
+        function hideTip() {
+            document.getElementById('tooltip-card').style.display = 'none';
+        }
+
+        // ── Search top ────────────────────────────────────────────
+        function onSearchTop(val) {
+            const url = new URL(window.location.href);
+            if (val.trim()) url.searchParams.set('search', val.trim());
+            else url.searchParams.delete('search');
+
+            clearTimeout(window._searchTimer);
+            window._searchTimer = setTimeout(() => {
+                window.location.href = url.toString();
+            }, 500);
+        }
+
+        function toggleUserDropdown() {
+            document.getElementById('user-dropdown').classList.toggle('hidden');
+        }
+
+        // Đóng user dropdown khi click ra ngoài
+        document.addEventListener('click', function (e) {
+            const wrapper = document.getElementById('user-dropdown-wrapper');
+            if (wrapper && !wrapper.contains(e.target)) {
+                document.getElementById('user-dropdown').classList.add('hidden');
+            }
+        });
+
+        // ── Sidebar toggle ────────────────────────────────────────
+        const _sb = localStorage.getItem('sidebar-collapsed');
+        if (_sb === '1') {
+            document.getElementById('sidebar').classList.add('collapsed');
+        }
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const icon = document.querySelector('#sidebar-toggle .material-symbols-outlined');
+            const collapsed = sidebar.classList.toggle('collapsed');
+            localStorage.setItem('sidebar-collapsed', collapsed ? '1' : '0');
+        }
+    </script>
+</body>
+
+</html>

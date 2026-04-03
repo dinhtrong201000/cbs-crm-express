@@ -1,0 +1,208 @@
+<div class="px-8 pt-8 pb-6 space-y-6">
+
+    <!-- Header -->
+    <div class="flex justify-between items-end">
+        <div>
+            <h2 class="text-4xl font-extrabold tracking-tight text-on-surface">Dashboard</h2>
+            <p class="text-on-surface-variant font-medium mt-1">
+                Tổng quan kinh doanh — Tháng <%= String(selectedMonth).padStart(2,'0') %>/<%= selectedYear %>
+            </p>
+        </div>
+        <div
+            class="flex items-center bg-surface-container-lowest p-2 rounded-xl shadow-sm border border-outline-variant/15">
+            <button onclick="openModal()"
+                class="flex items-center gap-2 bg-gradient-to-br from-primary to-primary-container text-on-primary px-4 py-2.5 rounded-lg font-bold text-sm hover:brightness-110 transition-all active:scale-95">
+                <span class="material-symbols-outlined text-lg">person_add</span>Thêm Khách Hàng
+            </button>
+            <div class="h-8 w-px bg-outline-variant/30 mx-3"></div>
+            <button onclick="exportExcel()"
+                class="flex items-center gap-2 text-on-surface-variant font-bold text-sm px-4 py-2.5 hover:bg-surface-container-low rounded-lg transition-all active:scale-95">
+                <span class="material-symbols-outlined text-lg">download</span>Xuất Excel
+            </button>
+        </div>
+    </div>
+
+    <!-- KPI Cards -->
+    <div class="grid grid-cols-4 gap-5">
+        <% const kpiCards=[ { label: 'Tổng Khách Hàng' , val: kpi.total, icon: 'groups' , color: 'text-primary' ,
+            trend: 'Tháng này' }, { label: 'Đã Đồng Ý' , val: kpi.dongY, icon: 'check_circle' , color: 'text-primary' ,
+            trend: `${kpi.total ? Math.round(kpi.dongY/kpi.total*100) : 0}% tổng KH` }, { label: 'Đang Xem Xét' , val:
+            kpi.dangXem, icon: 'schedule' , color: 'text-amber' , trend: 'Follow up ngay' }, { label: 'Chưa Phù Hợp' ,
+            val: kpi.chua, icon: 'warning' , color: 'text-tertiary' , trend: 'Xem xét lại' }, ] %>
+            <% kpiCards.forEach(c=> { %>
+                <div class="bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/15 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">
+                            <%= c.label %>
+                        </div>
+                        <span class="material-symbols-outlined <%= c.color %> text-xl">
+                            <%= c.icon %>
+                        </span>
+                    </div>
+                    <div class="text-3xl font-black text-on-surface tabular-nums leading-tight">
+                        <%= c.val %>
+                    </div>
+                    <div class="mt-2 text-[10px] font-bold <%= c.color %>">
+                        <%= c.trend %>
+                    </div>
+                </div>
+                <% }) %>
+    </div>
+
+    <!-- Charts -->
+    <div class="grid grid-cols-3 gap-5">
+        <div class="bg-surface-container-lowest rounded-xl border border-outline-variant/15 shadow-sm p-5">
+            <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-4">Trạng Thái KH
+            </div>
+            <canvas id="c-status" height="180"></canvas>
+        </div>
+        <div class="bg-surface-container-lowest rounded-xl border border-outline-variant/15 shadow-sm p-5">
+            <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-4">Nguồn Khai Thác
+            </div>
+            <canvas id="c-source" height="180"></canvas>
+        </div>
+        <div class="bg-surface-container-lowest rounded-xl border border-outline-variant/15 shadow-sm p-5">
+            <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-4">Loại Công Trình
+            </div>
+            <canvas id="c-type" height="180"></canvas>
+        </div>
+    </div>
+
+    <!-- Recent Table -->
+    <div class="bg-surface-container-lowest rounded-xl border border-outline-variant/15 shadow-sm overflow-hidden">
+        <div class="px-6 py-4 border-b border-outline-variant/15 flex items-center justify-between">
+            <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Khách Hàng Gần Đây
+            </div>
+            <span class="text-xs text-on-surface-variant font-medium">
+                <%= customers.length %> khách hàng
+            </span>
+        </div>
+        <div class="overflow-x-auto custom-scrollbar">
+            <table class="w-full text-left min-w-[700px]">
+                <thead class="bg-surface-container-low/80 border-b border-outline-variant/15">
+                    <tr>
+                        <% ['Tên KH','SĐT','Loại CT','Nguồn','Trạng Thái','Ngày Nhận'].forEach(h=> { %>
+                            <th
+                                class="py-3 px-5 text-[10px] uppercase tracking-widest font-black text-on-surface-variant">
+                                <%= h %>
+                            </th>
+                            <% }) %>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-outline-variant/10">
+                    <% recent.forEach(r=> { %>
+                        <tr class="hover:bg-surface-container-low/50 transition-colors"
+                            onmouseenter="showTip(event,<%= r.id %>)" onmouseleave="hideTip()">
+                            <td class="py-4 px-5">
+                                <div class="flex items-center gap-3">
+                                    <div
+                                        class="w-8 h-8 rounded-lg bg-surface-container-highest flex items-center justify-center text-on-surface-variant font-bold text-xs">
+                                        <%= (r.ten||'?').split(' ').slice(-2).map(w=>w[0]).join('').toUpperCase().slice(0,2) %>
+                </div>
+                <div class="font-bold text-sm"><%= r.ten %></div>
+              </div>
+            </td>
+            <td class="py-4 px-5 text-primary font-medium text-sm"><%= r.sdt||' —' %>
+                            </td>
+                            <td class="py-4 px-5">
+                                <span
+                                    class="px-2 py-0.5 bg-secondary-container text-on-secondary-container text-[10px] font-bold rounded uppercase">
+                                    <%= r.loai||'—' %>
+                                </span>
+                            </td>
+                            <td class="py-4 px-5 text-sm text-on-surface-variant">
+                                <%= r.nguon||'—' %>
+                            </td>
+                            <td class="py-4 px-5">
+                                <% const sc={ 'Đồng ý' : 'bg-primary-fixed text-on-primary-fixed' , 'Chưa phù hợp'
+                                    : 'bg-tertiary-container text-on-tertiary' , 'Đang xem xét'
+                                    : 'bg-amber-container text-amber' , 'Báo giá'
+                                    : 'bg-secondary-container text-on-secondary-container' , }[r.trangThai]
+                                    || 'bg-surface-container text-on-surface-variant' ; %>
+                                    <span class="px-2.5 py-1 rounded text-[10px] font-bold uppercase <%= sc %>">
+                                        <%= r.trangThai||'—' %>
+                                    </span>
+                            </td>
+                            <td class="py-4 px-5 text-[11px] text-on-surface-variant font-medium">
+                                <%= r.ngay||'—' %>
+                            </td>
+                        </tr>
+                        <% }) %>
+                            <% if (recent.length===0) { %>
+                                <tr>
+                                    <td colspan="6" class="py-10 text-center text-on-surface-variant/50 text-sm">
+                                        Không có dữ liệu tháng này
+                                    </td>
+                                </tr>
+                                <% } %>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+    const customersData = <%- JSON.stringify(customers || []) %>;
+
+    const PAL = ['#c0131a', '#a01018', '#f5a0a3', '#505f76', '#b45309', '#1d4ed8', '#006b4a', '#68dba9'];
+
+    function countBy(arr, key) {
+        const m = {};
+        arr.forEach(r => { const v = r[key] || 'Khác'; m[v] = (m[v] || 0) + 1; });
+        return m;
+    }
+
+    function mkChart(id, type, labels, vals) {
+        const ctx = document.getElementById(id);
+        if (!ctx) return;
+        new Chart(ctx, {
+            type,
+            data: {
+                labels,
+                datasets: [{
+                    data: vals,
+                    backgroundColor: type === 'doughnut' ? PAL : PAL.map(c => c + 'cc'),
+                    borderColor: type === 'doughnut' ? '#fff' : PAL,
+                    borderWidth: type === 'doughnut' ? 2 : 1,
+                    borderRadius: type === 'bar' ? 5 : 0,
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: type === 'doughnut' ? 'bottom' : 'top',
+                        labels: { font: { size: 11, family: 'Inter' }, padding: 12, boxWidth: 10 }
+                    }
+                },
+                scales: type === 'bar' ? {
+                    y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: '#eceef0' } },
+                    x: { grid: { display: false } }
+                } : {}
+            }
+        });
+    }
+
+    const sm = countBy(customersData, 'trangThai');
+    const so = countBy(customersData, 'nguon');
+    const ty = countBy(customersData, 'loai');
+    mkChart('c-status', 'doughnut', Object.keys(sm), Object.values(sm));
+    mkChart('c-source', 'bar', Object.keys(so), Object.values(so));
+    mkChart('c-type', 'bar', Object.keys(ty), Object.values(ty));
+
+    function exportExcel() {
+        const rows = customersData.map(r => ({
+            'STT': r.tt, 'Tuần': r.tuan, 'Ngày': r.ngay,
+            'Loại CT': r.loai, 'Nhu cầu': r.nhuCau,
+            'Tên KH': r.ten, 'SĐT': r.sdt, 'Email': r.email,
+            'Dự chi': r.duChi, 'Trạng thái': r.trangThai,
+            'Người PT': r.nguoiPT, 'Nguồn': r.nguon,
+            'Nội dung': r.noiDung, 'Ghi chú': r.note,
+        }));
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'KH');
+        const d = new Date();
+        XLSX.writeFile(wb, `CBS_CRM_${d.getDate().toString().padStart(2, '0')}${(d.getMonth() + 1).toString().padStart(2, '0')}${d.getFullYear()}.xlsx`);
+    }
+</script>
