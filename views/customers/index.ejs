@@ -76,7 +76,7 @@
       <table class="w-full text-left" style="min-width:1200px">
         <thead class="sticky top-0 bg-surface-container-low/90 backdrop-blur-md z-20 border-b border-outline-variant/15">
           <tr>
-            <% ['Tuần/Ngày','Loại CT/Nhu Cầu','Thông Tin KH','Nội Dung','Ghi Chú','Dự Chi','Trạng Thái','Thao Tác'].forEach(h => { %>
+            <% ['Tuần/Ngày','Loại CT','Nhu Cầu','Thông Tin KH','Nội Dung Sơ Bộ','Dự Chi','Người PT','Trạng Thái LL','Trạng Thái KH','Thao Tác'].forEach(h => { %>
             <th class="py-4 px-5 text-[10px] uppercase tracking-widest font-black text-on-surface-variant whitespace-nowrap"><%= h %></th>
             <% }) %>
           </tr>
@@ -93,11 +93,13 @@
           <% customers.forEach(r => { %>
           <%
             const sc = {
-              'Đồng ý': 'bg-green-100 text-green-700',
-              'Đóng': 'bg-tertiary-container text-on-tertiary',
-              'Đang xem xét': 'bg-amber-container text-amber',
-              'Báo giá':      'bg-secondary-container text-on-secondary-container',
-            }[r.trangThai] || '';
+              'Đang xem xét':      'bg-blue-50 text-blue-600',
+              'Báo giá sơ bộ':     'bg-amber-100 text-amber-700',
+              'Báo giá chi tiết':  'bg-orange-100 text-orange-700',
+              'Hẹn gặp KH':        'bg-purple-100 text-purple-700',
+              'Đã ký hợp đồng':    'bg-green-100 text-green-700',
+              'Đóng':              'bg-red-100 text-red-500',
+            }[r.trangThai] || 'bg-surface-container text-on-surface-variant';
           %>
           <tr class="hover:bg-surface-container-low/50 transition-colors cursor-default group"
               onmouseenter="showTip(event,<%= r.id %>)" onmouseleave="hideTip()">
@@ -108,6 +110,10 @@
             <td class="py-5 px-5">
               <div class="flex flex-wrap gap-1.5">
                 <span class="px-2 py-0.5 bg-secondary-container text-on-secondary-container text-[10px] font-bold rounded uppercase"><%= r.loai||'—' %></span>
+              </div>
+            </td>
+            <td class="py-5 px-5">
+              <div class="flex flex-wrap gap-1.5">
                 <span class="px-2 py-0.5 bg-outline-variant/20 text-on-surface text-[10px] font-bold rounded uppercase"><%= r.nhuCau||'—' %></span>
               </div>
             </td>
@@ -126,12 +132,56 @@
             <td class="py-5 px-5 max-w-[200px]">
               <p class="text-xs text-on-surface-variant line-clamp-2 leading-relaxed"><%= r.noiDung||'—' %></p>
             </td>
-            <td class="py-5 px-5 max-w-[180px]">
-              <p class="text-xs text-on-surface-variant line-clamp-2 leading-relaxed"><%= r.note||'—' %></p>
-            </td>
             <td class="py-5 px-5 text-right">
               <div class="font-bold text-sm text-on-surface"><%= r.duChi||'—' %></div>
-              <% if (r.nguoiPT) { %><div class="text-[10px] text-on-surface-variant"><%= r.nguoiPT %></div><% } %>
+            </td>
+            <td class="py-5 px-5 text-right">
+              <% if (r.nguoiPT) { %><div class="font-bold text-sm text-on-surface"><%= r.nguoiPT %></div><% } %>
+            </td>
+            <td class="py-5 px-5" onmouseenter="hideTip()">
+              <div class="flex justify-center">
+                <div class="relative status-wrapper">
+                  <%
+                    const scLL = {
+                      'Chưa liên hệ': 'bg-secondary-container text-on-secondary-container',
+                      'Đã liên hệ':   'bg-green-100 text-green-700',
+                      'Không lh được':'bg-tertiary-container text-on-tertiary',
+                      'Thông tin sai':'bg-amber-container text-amber',
+                    }[r.trangThaiLL] || 'bg-surface-container text-on-surface-variant';
+                  %>
+                  <button
+                    onclick="toggleStatusLLMenu(event, <%= r.id %>)"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer hover:brightness-90 transition-all <%= scLL %>"
+                    title="Nhấp để đổi trạng thái liên hệ">
+                    <%= r.trangThaiLL || 'Chưa LH' %>
+                    <span class="material-symbols-outlined" style="font-size:11px">expand_more</span>
+                  </button>
+
+                  <div id="status-ll-menu-<%= r.id %>"
+                    class="hidden absolute z-50 top-full mt-1 left-1/2 -translate-x-1/2 bg-surface-container-lowest border border-outline-variant/20 rounded-xl shadow-lg overflow-hidden"
+                    style="min-width:150px">
+                    <% ['Chưa liên hệ','Đã liên hệ','Không lh được','Thông tin sai'].forEach(opt => { %>
+                    <%
+                      const optLLCls = {
+                        'Chưa liên hệ': 'bg-secondary-container text-on-secondary-container',
+                        'Đã liên hệ':   'bg-green-100 text-green-700',
+                        'Không lh được':'bg-tertiary-container text-on-tertiary',
+                        'Thông tin sai':'bg-amber-container text-amber',
+                      }[opt] || '';
+                    %>
+                    <button
+                      onclick="changeStatusLL(<%= r.id %>, '<%= opt %>', this)"
+                      class="flex items-center gap-2 w-full px-3 py-2.5 text-left text-xs hover:bg-surface-container-low transition-colors <%= r.trangThaiLL === opt ? 'font-bold' : 'font-medium' %>">
+                      <span class="inline-block w-2 h-2 rounded-full <%= optLLCls %>"></span>
+                      <%= opt %>
+                      <% if (r.trangThaiLL === opt) { %>
+                      <span class="material-symbols-outlined ml-auto text-primary" style="font-size:14px">check</span>
+                      <% } %>
+                    </button>
+                    <% }) %>
+                  </div>
+                </div>
+              </div>
             </td>
             <td class="py-5 px-5" onmouseenter="hideTip()">
               <div class="flex justify-center">
@@ -149,17 +199,19 @@
                   <div id="status-menu-<%= r.id %>"
                     class="hidden absolute z-50 top-full mt-1 left-1/2 -translate-x-1/2 bg-surface-container-lowest border border-outline-variant/20 rounded-xl shadow-lg overflow-hidden"
                     style="min-width:140px">
-                    <% ['Đồng ý','Đang xem xét','Báo giá','Đóng'].forEach(opt => { %>
+                    <% ['Đang xem xét','Báo giá sơ bộ','Báo giá chi tiết','Hẹn gặp KH','Đã ký hợp đồng','Đóng'].forEach(opt => { %>
                     <%
                       const optCls = {
-                        'Đồng ý': 'bg-green-100 text-green-700',
-                        'Đóng': 'bg-tertiary-container text-on-tertiary',
-                        'Đang xem xét': 'bg-amber-container text-amber',
-                        'Báo giá':      'bg-secondary-container text-on-secondary-container',
+                        'Đang xem xét':      'bg-blue-50 text-blue-600',
+                        'Báo giá sơ bộ':     'bg-amber-100 text-amber-700',
+                        'Báo giá chi tiết':  'bg-orange-100 text-orange-700',
+                        'Hẹn gặp KH':        'bg-purple-100 text-purple-700',
+                        'Đã ký hợp đồng':    'bg-green-100 text-green-700',
+                        'Đóng':              'bg-red-100 text-red-500',
                       }[opt] || '';
                     %>
                     <button
-                      onclick="changeStatus(<%= r.id %>, '<%= opt %>', this)"
+                      onclick="<%= opt === 'Hẹn gặp KH' ? `openHenPopup(${r.id}, this)` : `changeStatus(${r.id}, '${opt}', this)` %>"
                       class="flex items-center gap-2 w-full px-3 py-2.5 text-left text-xs hover:bg-surface-container-low transition-colors <%= r.trangThai === opt ? 'font-bold' : 'font-medium' %>">
                       <span class="inline-block w-2 h-2 rounded-full <%= optCls %>"></span>
                       <%= opt %>
@@ -174,6 +226,30 @@
             </td>
             <td class="py-5 px-5" onmouseenter="hideTip()">
               <div class="flex items-center gap-2 justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                <button
+                  class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-all"
+                  title="Xem"
+                  data-id="<%= r.id %>"
+                  data-tuan="<%= r.tuan %>"
+                  data-ngay="<%= r.ngay %>"
+                  data-ten="<%= r.ten %>"
+                  data-sdt="<%= r.sdt %>"
+                  data-loai="<%= r.loai %>"
+                  data-nhucau="<%= r.nhuCau %>"
+                  data-duchi="<%= r.duChi %>"
+                  data-trangthai="<%= r.trangThai %>"
+                  data-trangthaill="<%= r.trangThaiLL %>"
+                  data-nguoipt="<%= r.nguoiPT %>"
+                  data-nguon="<%= r.nguon %>"
+                  data-nnd="<%= r.nnd %>"
+                  data-email="<%= r.email %>"
+                  data-noidung="<%= r.noiDung || '' %>"
+                  data-note="<%= r.note || '' %>"
+                  data-diadiem="<%= r.diaDiem || '' %>"
+                  data-ngayhen="<%= r.ngayHen ? new Date(r.ngayHen).toISOString() : '' %>"
+                  onclick="openViewModalFromBtn(this)">
+                  <span class="material-symbols-outlined text-sm">visibility</span>
+                </button>
                 <button
                   class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-all"
                   title="Sửa"
@@ -246,6 +322,98 @@
   </div>
 </div>
 
+<!-- Popup hẹn gặp KH -->
+<div id="hen-popup" class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-black/40 backdrop-blur-sm" onclick="if(event.target===this)closeHenPopup()">
+  <div class="bg-white rounded-2xl shadow-2xl border border-outline-variant/20 w-80 p-6">
+    <div class="flex items-center justify-between mb-4">
+      <div>
+        <h4 class="font-bold text-on-surface">Lịch hẹn gặp KH</h4>
+        <p class="text-[11px] text-on-surface-variant mt-0.5">Nhập thông tin cuộc hẹn</p>
+      </div>
+      <button onclick="closeHenPopup()" class="p-1.5 hover:bg-surface-container-high rounded-lg transition-all text-on-surface-variant">
+        <span class="material-symbols-outlined text-sm">close</span>
+      </button>
+    </div>
+    <div class="flex flex-col gap-3">
+      <div class="flex flex-col gap-1">
+        <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Ngày giờ hẹn</label>
+        <input id="hen-ngay" type="datetime-local"
+          class="rounded-lg border border-outline-variant/50 px-3 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 outline-none bg-surface-container-low w-full" />
+      </div>
+      <div class="flex flex-col gap-1">
+        <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Địa điểm</label>
+        <input id="hen-diadiem" type="text" placeholder="Văn phòng CBS, quán cafe..."
+          class="rounded-lg border border-outline-variant/50 px-3 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 outline-none bg-surface-container-low w-full" />
+      </div>
+      <div class="flex gap-2 mt-1">
+        <button onclick="closeHenPopup()" class="flex-1 py-2.5 rounded-lg border border-outline-variant/30 text-sm font-bold text-on-surface-variant hover:bg-surface-container-low transition-all">Bỏ qua</button>
+        <button onclick="confirmHen()" class="flex-1 py-2.5 rounded-lg bg-primary text-white text-sm font-bold hover:brightness-110 transition-all active:scale-95">Xác nhận</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- View Modal -->
+<div id="view-modal-bg" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+  onclick="if(event.target===this)closeViewModal()">
+  <div class="bg-white rounded-2xl border border-outline-variant/20 w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl custom-scrollbar mx-4">
+
+    <!-- Header -->
+    <div class="sticky top-0 bg-white border-b border-outline-variant/15 px-6 py-4 flex justify-between items-center z-10">
+      <div class="flex items-center gap-3">
+        <div id="vm-avatar" class="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-white font-bold text-sm shrink-0"></div>
+        <div>
+          <h3 id="vm-ten" class="text-base font-bold text-on-surface"></h3>
+          <p id="vm-sdt" class="text-xs text-on-surface-variant"></p>
+        </div>
+      </div>
+      <button onclick="closeViewModal()" class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-full transition-all">
+        <span class="material-symbols-outlined">close</span>
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="p-6 flex flex-col gap-4">
+
+      <!-- Badges -->
+      <div class="flex flex-wrap gap-2" id="vm-badges"></div>
+
+      <!-- Thông tin cơ bản -->
+      <div class="bg-surface-container-low rounded-xl p-4 grid grid-cols-2 gap-3">
+        <div><div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Tuần / Ngày</div><div id="vm-tuan-ngay" class="text-sm font-bold text-on-surface"></div></div>
+        <div><div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Loại CT</div><div id="vm-loai" class="text-sm text-on-surface"></div></div>
+        <div><div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Nhu Cầu</div><div id="vm-nhucau" class="text-sm text-on-surface"></div></div>
+        <div><div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Dự Chi</div><div id="vm-duchi" class="text-sm font-bold text-primary"></div></div>
+        <div><div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Nguồn KH</div><div id="vm-nguon" class="text-sm text-on-surface"></div></div>
+        <div><div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Email</div><div id="vm-email" class="text-sm text-on-surface"></div></div>
+        <div><div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Người PT</div><div id="vm-nguoipt" class="text-sm text-on-surface"></div></div>
+        <div><div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Người NĐ</div><div id="vm-nnd" class="text-sm text-on-surface"></div></div>
+      </div>
+
+      <!-- Lịch hẹn -->
+      <div id="vm-hen-block" class="hidden bg-purple-50 border border-purple-100 rounded-xl p-4">
+        <div class="text-[10px] font-black uppercase tracking-widest text-purple-500 mb-2">Lịch Hẹn</div>
+        <div class="flex flex-col gap-1">
+          <div class="flex items-center gap-2 text-sm text-on-surface"><span class="material-symbols-outlined text-purple-400 text-base">calendar_today</span><span id="vm-ngayhen"></span></div>
+          <div class="flex items-center gap-2 text-sm text-on-surface"><span class="material-symbols-outlined text-purple-400 text-base">location_on</span><span id="vm-diadiem"></span></div>
+        </div>
+      </div>
+
+      <!-- Nội dung -->
+      <div id="vm-noidung-block" class="hidden">
+        <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Nội Dung Sơ Bộ</div>
+        <p id="vm-noidung" class="text-sm text-on-surface-variant leading-relaxed bg-surface-container-low rounded-xl p-4"></p>
+      </div>
+
+      <!-- Ghi chú -->
+      <div id="vm-note-block" class="hidden">
+        <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Ghi Chú</div>
+        <p id="vm-note" class="text-sm text-on-surface-variant leading-relaxed bg-surface-container-low rounded-xl p-4"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
 <script>
   function toggleFilter() {
     const fb = document.getElementById('filter-bar');
@@ -271,10 +439,12 @@
 
   // Map màu badge theo trạng thái
 const statusClass = {
-  'Đồng ý': 'bg-green-100 text-green-700',
-  'Đóng': 'bg-tertiary-container text-on-tertiary',
-  'Đang xem xét': 'bg-amber-container text-amber',
-  'Báo giá':      'bg-secondary-container text-on-secondary-container',
+  'Đang xem xét':      'bg-blue-50 text-blue-600',
+  'Báo giá sơ bộ':     'bg-amber-100 text-amber-700',
+  'Báo giá chi tiết':  'bg-orange-100 text-orange-700',
+  'Hẹn gặp KH':        'bg-purple-100 text-purple-700',
+  'Đã ký hợp đồng':    'bg-green-100 text-green-700',
+  'Đóng':              'bg-red-100 text-red-500',
 };
 
 function toggleStatusMenu(e, id) {
@@ -331,8 +501,63 @@ async function changeStatus(id, newStatus, btnEl) {
 
 // Click bên ngoài → đóng tất cả menu
 document.addEventListener('click', () => {
-  document.querySelectorAll('[id^="status-menu-"]').forEach(m => m.classList.add('hidden'));
+  document.querySelectorAll('[id^="status-menu-"],[id^="status-ll-menu-"]').forEach(m => m.classList.add('hidden'));
 });
+
+
+const statusLLClass = {
+  'Chưa liên hệ': 'bg-secondary-container text-on-secondary-container',
+  'Đã liên hệ':   'bg-green-100 text-green-700',
+  'Không lh được':'bg-tertiary-container text-on-tertiary',
+  'Thông tin sai':'bg-amber-container text-amber',
+};
+
+function toggleStatusLLMenu(e, id) {
+  e.stopPropagation();
+  document.querySelectorAll('[id^="status-ll-menu-"]').forEach(m => {
+    if (m.id !== `status-ll-menu-${id}`) m.classList.add('hidden');
+  });
+  document.getElementById(`status-ll-menu-${id}`).classList.toggle('hidden');
+}
+
+async function changeStatusLL(id, newStatus, btnEl) {
+  try {
+    const res = await fetch(`/customers/${id}/status-ll`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trangThaiLL: newStatus }),
+    });
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.message);
+
+    const menu  = document.getElementById(`status-ll-menu-${id}`);
+    const badge = menu.previousElementSibling;
+    const cls   = statusLLClass[newStatus] || '';
+
+    badge.className = badge.className
+      .replace(/bg-\S+/g, '').replace(/text-\S+/g, '').trim();
+    badge.className += ` inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer hover:brightness-90 transition-all ${cls}`;
+    badge.childNodes[0].textContent = newStatus;
+
+    menu.querySelectorAll('button').forEach(b => {
+      const icon = b.querySelector('.material-symbols-outlined');
+      if (icon) icon.remove();
+      b.classList.remove('font-bold');
+      b.classList.add('font-medium');
+    });
+    btnEl.classList.add('font-bold');
+    btnEl.classList.remove('font-medium');
+    const check = document.createElement('span');
+    check.className = 'material-symbols-outlined ml-auto text-primary';
+    check.style.fontSize = '14px';
+    check.textContent = 'check';
+    btnEl.appendChild(check);
+
+    menu.classList.add('hidden');
+  } catch (err) {
+    alert('Không thể cập nhật: ' + err.message);
+  }
+}
 
 function openModalFromBtn(btn) {
   const d = btn.dataset;
@@ -355,5 +580,164 @@ function openModalFromBtn(btn) {
     diaDiem:    d.diadiem,
     ngayHen:    d.ngayhen,
   });
+}
+
+let _henCustomerId = null;
+let _henBtnEl = null;
+
+function openHenPopup(id, btnEl) {
+  _henCustomerId = id;
+  _henBtnEl = btnEl;
+  // Set giá trị mặc định datetime = bây giờ + 1 ngày
+  const tomorrow = new Date(Date.now() + 86400000);
+  tomorrow.setHours(9, 0, 0, 0);
+  document.getElementById('hen-ngay').value = tomorrow.toISOString().slice(0, 16);
+  document.getElementById('hen-diadiem').value = '';
+  document.getElementById('hen-popup').classList.remove('hidden');
+}
+
+function closeHenPopup() {
+  document.getElementById('hen-popup').classList.add('hidden');
+  _henCustomerId = null;
+  _henBtnEl = null;
+}
+
+async function confirmHen() {
+  const ngayHen = document.getElementById('hen-ngay').value;
+  const diaDiem = document.getElementById('hen-diadiem').value;
+
+  try {
+    // 1. Cập nhật trạng thái
+    const res1 = await fetch(`/customers/${_henCustomerId}/status`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ trangThai: 'Hẹn gặp KH' }),
+    });
+    const data1 = await res1.json();
+    if (!data1.ok) throw new Error(data1.message);
+
+    // 2. Cập nhật ngày hẹn + địa điểm
+    const res2 = await fetch(`/customers/${_henCustomerId}/appointment`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ngayHen, diaDiem }),
+    });
+    const data2 = await res2.json();
+    if (!data2.ok) throw new Error(data2.message);
+
+    // 3. Cập nhật badge UI
+    const menu  = document.getElementById(`status-menu-${_henCustomerId}`);
+    const badge = menu.previousElementSibling;
+    const cls   = statusClass['Hẹn gặp KH'];
+    badge.className = badge.className.replace(/bg-\S+/g, '').replace(/text-\S+/g, '').trim();
+    badge.className += ` inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer hover:brightness-90 transition-all ${cls}`;
+    badge.childNodes[0].textContent = 'Hẹn gặp KH';
+
+    menu.querySelectorAll('button').forEach(b => {
+      const icon = b.querySelector('.material-symbols-outlined');
+      if (icon) icon.remove();
+      b.classList.remove('font-bold');
+      b.classList.add('font-medium');
+    });
+    if (_henBtnEl) {
+      _henBtnEl.classList.add('font-bold');
+      _henBtnEl.classList.remove('font-medium');
+      const check = document.createElement('span');
+      check.className = 'material-symbols-outlined ml-auto text-primary';
+      check.style.fontSize = '14px';
+      check.textContent = 'check';
+      _henBtnEl.appendChild(check);
+    }
+
+    menu.classList.add('hidden');
+    closeHenPopup();
+  } catch (err) {
+    alert('Lỗi: ' + err.message);
+  }
+}
+
+function openViewModalFromBtn(btn) {
+  const d = btn.dataset;
+  openViewModal({
+    id:          d.id,
+    tuan:        d.tuan,
+    ngay:        d.ngay,
+    ten:         d.ten,
+    sdt:         d.sdt,
+    loai:        d.loai,
+    nhuCau:      d.nhucau,
+    duChi:       d.duchi,
+    trangThai:   d.trangthai,
+    trangThaiLL: d.trangthaill,
+    nguoiPT:     d.nguoipt,
+    nguon:       d.nguon,
+    nnd:         d.nnd,
+    email:       d.email,
+    noiDung:     d.noidung,
+    note:        d.note,
+    diaDiem:     d.diadiem,
+    ngayHen:     d.ngayhen,
+  });
+}
+function openViewModal(r) {
+  const initials = (name) => (name||'?').split(' ').slice(-2).map(w=>w[0]).join('').toUpperCase().slice(0,2);
+
+  document.getElementById('vm-avatar').textContent       = initials(r.ten);
+  document.getElementById('vm-ten').textContent          = r.ten || '—';
+  document.getElementById('vm-sdt').textContent          = r.sdt || '—';
+  document.getElementById('vm-tuan-ngay').textContent    = `W${r.tuan} · ${r.ngay || '—'}`;
+  document.getElementById('vm-loai').textContent         = r.loai || '—';
+  document.getElementById('vm-nhucau').textContent       = r.nhuCau || '—';
+  document.getElementById('vm-duchi').textContent        = r.duChi || '—';
+  document.getElementById('vm-nguon').textContent        = r.nguon || '—';
+  document.getElementById('vm-email').textContent        = r.email || '—';
+  document.getElementById('vm-nguoipt').textContent      = r.nguoiPT || '—';
+  document.getElementById('vm-nnd').textContent          = r.nnd || '—';
+
+  // Badges trạng thái
+  const scMap = {
+    'Đang xem xét':     'bg-blue-50 text-blue-600',
+    'Báo giá sơ bộ':    'bg-amber-100 text-amber-700',
+    'Báo giá chi tiết': 'bg-orange-100 text-orange-700',
+    'Hẹn gặp KH':       'bg-purple-100 text-purple-700',
+    'Đã ký hợp đồng':   'bg-green-100 text-green-700',
+    'Đóng':             'bg-red-100 text-red-500',
+    'Chưa liên hệ':     'bg-surface-container text-on-surface-variant',
+    'Đã liên hệ':       'bg-green-100 text-green-700',
+    'Không lh được':    'bg-red-100 text-red-500',
+    'Thông tin sai':    'bg-amber-100 text-amber-700',
+  };
+  const badge = (val) => val ? `<span class="inline-flex px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide ${scMap[val]||'bg-surface-container text-on-surface-variant'}">${val}</span>` : '';
+  document.getElementById('vm-badges').innerHTML = badge(r.trangThai) + badge(r.trangThaiLL);
+
+  // Lịch hẹn
+  const henBlock = document.getElementById('vm-hen-block');
+  if (r.ngayHen) {
+    document.getElementById('vm-ngayhen').textContent = new Date(r.ngayHen).toLocaleString('vi-VN');
+    document.getElementById('vm-diadiem').textContent = r.diaDiem || 'Chưa xác định';
+    henBlock.classList.remove('hidden');
+  } else {
+    henBlock.classList.add('hidden');
+  }
+
+  // Nội dung
+  const ndBlock = document.getElementById('vm-noidung-block');
+  if (r.noiDung) {
+    document.getElementById('vm-noidung').textContent = r.noiDung;
+    ndBlock.classList.remove('hidden');
+  } else { ndBlock.classList.add('hidden'); }
+
+  // Ghi chú
+  const noteBlock = document.getElementById('vm-note-block');
+  if (r.note) {
+    document.getElementById('vm-note').textContent = r.note;
+    noteBlock.classList.remove('hidden');
+  } else { noteBlock.classList.add('hidden'); }
+
+  document.getElementById('view-modal-bg').classList.remove('hidden');
+}
+
+function closeViewModal() {
+  document.getElementById('view-modal-bg').classList.add('hidden');
 }
 </script>

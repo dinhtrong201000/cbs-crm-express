@@ -78,6 +78,7 @@ module.exports = {
                 loai: req.body.loai || "",
                 nhuCau: req.body.nhuCau || "",
                 duChi: req.body.duChi || "",
+                trangThaiLL: req.body.trangThaiLL || "",
                 trangThai: req.body.trangThai || "",
                 nguoiPT: staff?.ten || req.body.nguoiPT || "",
                 staffId: req.body.staffId || null,
@@ -121,6 +122,7 @@ module.exports = {
                 loai: req.body.loai,
                 nhuCau: req.body.nhuCau,
                 duChi: req.body.duChi,
+                trangThaiLL: req.body.trangThaiLL || "",
                 trangThai: req.body.trangThai,
                 nguoiPT: staff?.ten || req.body.nguoiPT || "",
                 staffId: req.body.staffId || null,
@@ -176,6 +178,31 @@ module.exports = {
         } catch (err) {
             console.error(err);
             return res.status(500).json({ ok: false, message: "Lỗi server" });
+        }
+    },
+
+    async updateStatusLL(req, res) {
+        try {
+            const customer = await Customer.findByPk(req.params.id);
+            if (!customer) return res.status(404).json({ ok: false });
+            await customer.update({ trangThaiLL: req.body.trangThaiLL });
+            return res.json({ ok: true, trangThaiLL: req.body.trangThaiLL });
+        } catch (err) {
+            return res.status(500).json({ ok: false, message: "Lỗi server" });
+        }
+    },
+
+    async updateAppointment(req, res) {
+        try {
+            const customer = await Customer.findByPk(req.params.id);
+            if (!customer) return res.status(404).json({ ok: false });
+            await customer.update({
+                ngayHen: req.body.ngayHen || null,
+                diaDiem: req.body.diaDiem || "",
+            });
+            return res.json({ ok: true });
+        } catch (err) {
+            return res.status(500).json({ ok: false, message: err.message });
         }
     },
 };

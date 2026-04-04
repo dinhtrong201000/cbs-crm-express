@@ -8,5 +8,7 @@ router.post("/", isLoggedIn, ctrl.store);
 router.put("/:id", isLoggedIn, ctrl.update);
 router.delete("/:id", isLoggedIn, ctrl.destroy);
 router.patch("/:id/status", isLoggedIn, ctrl.updateStatus);
+router.patch("/:id/status-ll", isLoggedIn, ctrl.updateStatusLL);
+router.patch("/:id/appointment", isLoggedIn, ctrl.updateAppointment);
 
 module.exports = router;

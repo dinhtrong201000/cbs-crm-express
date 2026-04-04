@@ -11,6 +11,7 @@ const Customer = sequelize.define("Customer", {
     ten: { type: DataTypes.STRING, allowNull: false },
     sdt: { type: DataTypes.STRING, defaultValue: "" },
     duChi: { type: DataTypes.STRING, defaultValue: "" },
+    trangThaiLL: { type: DataTypes.STRING, defaultValue: "" },
     trangThai: { type: DataTypes.STRING, defaultValue: "" },
     nguoiPT: { type: DataTypes.STRING, defaultValue: "" },
     staffId: { type: DataTypes.INTEGER, allowNull: true },
