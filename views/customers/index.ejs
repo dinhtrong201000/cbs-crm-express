@@ -45,19 +45,25 @@
         <input name="search" value="<%= filters.search %>" placeholder="Tìm tên, SĐT..."
           class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg pl-9 pr-4 py-2 text-sm outline-none" />
       </div>
-      <select name="loai" class="bg-surface-container-low border border-outline-variant/30 rounded-lg px-3 py-2 text-sm outline-none">
+      <select name="loai" class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
         <option value="">Tất cả loại CT</option>
-        <% ['Nhà Phố','Nhà ở Riêng lẻ','Biệt thự','Văn phòng','Căn hộ'].forEach(o => { %>
+        <% ['Nhà Phố','Nhà ở + VP','Nhà ở Riêng lẻ','Biệt thự','Toà nhà VP','CHDV','Nhà thép + nhà lắp ghép','Căn hộ','Trường học','Dự án','Cải tạo VP','Toà nha chung cư','Cơ Khí','Cà phê - Nhà Hàng','Khác'].forEach(o => { %>
         <option value="<%= o %>" <%= filters.fLoai === o ? 'selected' : '' %>><%= o %></option>
         <% }) %>
       </select>
-      <select name="tt" class="bg-surface-container-low border border-outline-variant/30 rounded-lg px-3 py-2 text-sm outline-none">
+      <select name="nhuCau" class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
+        <option value="">Tất cả nhu cầu</option>
+        <% ['Thiết kế KT & NT','Thiết kế KT','Thiết kế NT','Thiết kế & Thi công NT','Thi công phần thô + NCHT','Thi công Hoàn thiện CB','Thi công Thô + HTCB','Thiết kế & Thi công thô','Thiết kế & Thi công HTCB','Chia khoá trao tay', 'Cải tạo' , 'Bảo trì ' , 'Thi công SP cơ khí'].forEach(o => { %>
+        <option value="<%= o %>" <%= filters.fNhuCau === o ? 'selected' : '' %>><%= o %></option>
+        <% }) %>
+      </select>
+      <select name="tt" class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
         <option value="">Tất cả trạng thái</option>
-        <% ['Đồng ý','Đóng','Đang xem xét','Báo giá'].forEach(o => { %>
+        <% ['Đang xem xét','Báo giá sơ bộ','Báo giá chi tiết','Hẹn gặp KH','Đã ký hợp đồng','Đóng'].forEach(o => { %>
         <option value="<%= o %>" <%= filters.fTT === o ? 'selected' : '' %>><%= o %></option>
         <% }) %>
       </select>
-      <select name="nguon" class="bg-surface-container-low border border-outline-variant/30 rounded-lg px-3 py-2 text-sm outline-none">
+      <select name="nguon" class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
         <option value="">Tất cả nguồn</option>
         <% ['FB MKT','Zalo','Giới thiệu','Website','Google'].forEach(o => { %>
         <option value="<%= o %>" <%= filters.fNguon === o ? 'selected' : '' %>><%= o %></option>
@@ -298,20 +304,20 @@
       <% if (pagination.totalPages > 1) { %>
       <div class="flex items-center gap-1">
         <% if (pagination.page > 1) { %>
-        <a href="?page=<%= pagination.page - 1 %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&loai=<%= filters.fLoai %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
+        <a href="?page=<%= pagination.page - 1 %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&loai=<%= filters.fLoai %>&nhuCau=<%= filters.fNhuCau %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
           class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-colors">
           <span class="material-symbols-outlined text-sm">chevron_left</span>
         </a>
         <% } %>
         <% for(let i=1; i<=pagination.totalPages; i++) { %>
-        <a href="?page=<%= i %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&loai=<%= filters.fLoai %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
+        <a href="?page=<%= i %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&loai=<%= filters.fLoai %>&nhuCau=<%= filters.fNhuCau %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
           class="w-8 h-8 flex items-center justify-center text-xs font-bold rounded-lg transition-colors
                  <%= i === pagination.page ? 'bg-primary text-white shadow-sm' : 'text-on-surface-variant hover:bg-surface-container-high' %>">
           <%= i %>
         </a>
         <% } %>
         <% if (pagination.page < pagination.totalPages) { %>
-        <a href="?page=<%= pagination.page + 1 %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&loai=<%= filters.fLoai %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
+        <a href="?page=<%= pagination.page + 1 %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&loai=<%= filters.fLoai %>&nhuCau=<%= filters.fNhuCau %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
           class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-colors">
           <span class="material-symbols-outlined text-sm">chevron_right</span>
         </a>

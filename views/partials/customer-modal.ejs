@@ -27,7 +27,7 @@
                 <div class="flex flex-col gap-1">
                     <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Ngày Nhận
                         TT</label>
-                    <input id="f-ngay" name="ngay" type="text" placeholder="dd/mm/yyyy" class="<%= inputCls %>" oninput="autoTuan(this.value)"/>
+                    <input id="f-ngay" name="ngay" type="date" class="<%= inputCls %>" oninput="autoTuan(this.value)" />
                 </div>
                 <div class="flex flex-col gap-1">
                     <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Tên KH <span
@@ -75,14 +75,24 @@
                 <div class="flex flex-col gap-1">
                     <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Trạng
                         Thái</label>
-                    <select id="f-tt" name="trangThai" class="<%= inputCls %>">
+                    <select id="f-tt" name="trangThai" class="<%= inputCls %>" onchange="toggleHenBlock(this.value)">
                         <option value="">Chọn...</option>
-                        <% ['Đồng ý','Đóng','Đang xem xét','Báo giá'].forEach(o=> { %>
+                        <% ['Đang xem xét','Báo giá sơ bộ','Báo giá chi tiết','Hẹn gặp KH','Đã ký hợp đồng','Đóng'].forEach(o=> { %>
                             <option value="<%= o %>">
                                 <%= o %>
                             </option>
                             <% }) %>
                     </select>
+                </div>
+                <div id="f-hen-block" class="col-span-2 hidden grid grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Ngày Giờ Hẹn</label>
+                        <input id="f-ngayhen" name="ngayHen" type="datetime-local" class="<%= inputCls %>" />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Địa Điểm Hẹn</label>
+                        <input id="f-diadiem" name="diaDiem" type="text" placeholder="Văn phòng CBS..." class="<%= inputCls %>" />
+                    </div>
                 </div>
                 <div class="flex flex-col gap-1">
                     <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Người Phụ
@@ -179,7 +189,13 @@
             document.getElementById('customer-form').action = '/customers/' + customer.id;
             document.getElementById('f-id').value = customer.id;
             document.getElementById('f-tuan').value = customer.tuan || '';
-            document.getElementById('f-ngay').value = customer.ngay || '';
+            // Convert dd/MM/yyyy → yyyy-MM-dd cho input type=date
+            if (customer.ngay) {
+                const parts = customer.ngay.split('/');
+                document.getElementById('f-ngay').value = parts.length === 3 ? `${parts[2]}-${parts[1]}-${parts[0]}` : '';
+            } else {
+                document.getElementById('f-ngay').value = '';
+            }
             document.getElementById('f-ten').value = customer.ten || '';
             document.getElementById('f-sdt').value = customer.sdt || '';
             document.getElementById('f-loai').value = customer.loai || '';
@@ -192,10 +208,11 @@
             // document.getElementById('f-email').value = customer.email || '';
             document.getElementById('f-noidung').value = customer.noiDung || '';
             document.getElementById('f-note').value = customer.note || '';
-            // document.getElementById('f-diadiem').value = customer.diaDiem || '';
-            // if (customer.ngayHen) {
-            //     document.getElementById('f-ngayhen').value = new Date(customer.ngayHen).toISOString().slice(0, 16);
-            // }
+            document.getElementById('f-diadiem').value = customer.diaDiem || '';
+            if (customer.ngayHen) {
+                document.getElementById('f-ngayhen').value = new Date(customer.ngayHen).toISOString().slice(0, 16);
+            }
+            toggleHenBlock(customer.trangThai || '');
         } else {
             // Add mode
             document.getElementById('modal-title').textContent = 'Thêm Khách Hàng Mới';
@@ -203,11 +220,12 @@
             document.getElementById('form-method').value = 'POST';
             document.getElementById('customer-form').action = '/customers';
             const _now = new Date();
-            const _d = String(_now.getDate()).padStart(2, '0');
-            const _m = String(_now.getMonth() + 1).padStart(2, '0');
             const _y = _now.getFullYear();
-            document.getElementById('f-ngay').value = `${_d}/${_m}/${_y}`;
+            const _m = String(_now.getMonth() + 1).padStart(2, '0');
+            const _d = String(_now.getDate()).padStart(2, '0');
+            document.getElementById('f-ngay').value = `${_y}-${_m}-${_d}`;
             document.getElementById('f-tuan').value = Math.ceil(_now.getDate() / 7);
+            toggleHenBlock('');
         }
 
         document.getElementById('modal-bg').classList.remove('hidden');
@@ -220,10 +238,22 @@
     }
 
     function autoTuan(val) {
-        const parts = val.split('/');
-        if (parts.length !== 3) return;
+        if (!val) return;
+        // type=date trả về yyyy-MM-dd
+        const parts = val.includes('-') ? val.split('-').reverse() : val.split('/');
         const day = parseInt(parts[0]);
         if (!day || day < 1 || day > 31) return;
         document.getElementById('f-tuan').value = Math.ceil(day / 7);
+    }
+
+    function toggleHenBlock(val) {
+        const block = document.getElementById('f-hen-block');
+        if (val === 'Hẹn gặp KH') {
+            block.classList.remove('hidden');
+            block.classList.add('grid');
+        } else {
+            block.classList.add('hidden');
+            block.classList.remove('grid');
+        }
     }
 </script>

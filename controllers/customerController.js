@@ -1,6 +1,16 @@
 const { Customer, Staff } = require("../models");
 const { Op } = require("sequelize");
 
+function formatNgay(val) {
+    if (!val) return "";
+    // Nếu dạng yyyy-MM-dd thì convert sang dd/MM/yyyy
+    if (/^\d{4}-\d{2}-\d{2}$/.test(val)) {
+        const [y, m, d] = val.split("-");
+        return `${d}/${m}/${y}`;
+    }
+    return val;
+}
+
 const PER_PAGE = 10;
 
 module.exports = {
@@ -9,6 +19,7 @@ module.exports = {
         const page = parseInt(req.query.page) || 1;
         const search = req.query.search || "";
         const fLoai = req.query.loai || "";
+        const fNhuCau = req.query.nhuCau || "";
         const fTT = req.query.tt || "";
         const fNguon = req.query.nguon || "";
         const month = parseInt(req.query.month) || new Date().getMonth() + 1;
@@ -27,6 +38,7 @@ module.exports = {
             { noiDung: { [Op.like]: `%${search}%` } },
         ];
         if (fLoai) where.loai = fLoai;
+        if (fNhuCau) where.nhuCau = fNhuCau;
         if (fTT) where.trangThai = fTT;
         if (fNguon) where.nguon = fNguon;
 
@@ -52,7 +64,7 @@ module.exports = {
             customers: rows,
             staffList,
             pagination: { page, totalPages, total: count },
-            filters: { search, fLoai, fTT, fNguon },
+            filters: { search, fLoai, fNhuCau, fTT, fNguon },
             selectedMonth: month,
             selectedYear: year,
             messages: {
@@ -72,7 +84,7 @@ module.exports = {
             await Customer.create({
                 tt: count + 1,
                 tuan: req.body.tuan || 1,
-                ngay: req.body.ngay || "",
+                ngay: formatNgay(req.body.ngay),
                 ten: req.body.ten,
                 sdt: req.body.sdt || "",
                 loai: req.body.loai || "",
@@ -87,8 +99,8 @@ module.exports = {
                 // email: req.body.email || "",
                 noiDung: req.body.noiDung || "",
                 note: req.body.note || "",
-                // ngayHen: req.body.ngayHen || null,
-                // diaDiem: req.body.diaDiem || "",
+                ngayHen: req.body.ngayHen || null,
+                diaDiem: req.body.diaDiem || "",
                 ghiChuHen: req.body.ghiChuHen || "",
             });
 
@@ -116,7 +128,7 @@ module.exports = {
 
             await customer.update({
                 tuan: req.body.tuan,
-                ngay: req.body.ngay,
+                ngay: formatNgay(req.body.ngay),
                 ten: req.body.ten,
                 sdt: req.body.sdt,
                 loai: req.body.loai,
@@ -131,8 +143,8 @@ module.exports = {
                 // email: req.body.email,
                 noiDung: req.body.noiDung,
                 note: req.body.note,
-                // ngayHen: req.body.ngayHen || null,
-                // diaDiem: req.body.diaDiem || "",
+                ngayHen: req.body.ngayHen || null,
+                diaDiem: req.body.diaDiem || "",
                 ghiChuHen: req.body.ghiChuHen || "",
             });
 
