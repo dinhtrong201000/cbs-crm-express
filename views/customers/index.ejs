@@ -36,7 +36,7 @@
   <% } %>
 
   <!-- Filter Bar -->
-  <div id="filter-bar" class="hidden gap-3 flex-wrap items-center bg-surface-container-lowest rounded-xl border border-outline-variant/15 p-4">
+  <div id="filter-bar" class="gap-3 flex-wrap items-center bg-surface-container-lowest rounded-xl border border-outline-variant/15 p-4">
     <form method="GET" action="/customers" class="flex gap-3 flex-wrap items-center w-full">
       <input type="hidden" name="month" value="<%= selectedMonth %>" />
       <input type="hidden" name="year"  value="<%= selectedYear %>" />
@@ -159,7 +159,7 @@
                     onclick="toggleStatusLLMenu(event, <%= r.id %>)"
                     class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer hover:brightness-90 transition-all <%= scLL %>"
                     title="Nhấp để đổi trạng thái liên hệ">
-                    <%= r.trangThaiLL || 'Chưa LH' %>
+                    <%= r.trangThaiLL || '—' %>
                     <span class="material-symbols-outlined" style="font-size:11px">expand_more</span>
                   </button>
 

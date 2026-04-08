@@ -21,9 +21,9 @@ module.exports = {
         const staffList = await Staff.findAll({ where: { active: true } });
 
         const total = customers.length;
-        const dongY = customers.filter(r => r.trangThai === "Đồng ý").length;
-        const dangXem = customers.filter(r => ["Đang xem xét", "Báo giá"].includes(r.trangThai)).length;
-        const chua = customers.filter(r => r.trangThai === "Chưa phù hợp").length;
+        const baoGiaSoBo = customers.filter(r => r.trangThai === "Báo giá sơ bộ").length;
+        const baoGiaChiTiet = customers.filter(r => r.trangThai === "Báo giá chi tiết").length;
+        const cuocHenGapKH = customers.filter(r => r.trangThai === "Hẹn gặp KH").length;
 
         const recent = [...customers].reverse().slice(0, 6);
 
@@ -39,7 +39,7 @@ module.exports = {
             customers,
             recent,
             staffList,
-            kpi: { total, dongY, dangXem, chua },
+            kpi: { total, baoGiaSoBo, baoGiaChiTiet, cuocHenGapKH },
             selectedMonth: month,
             selectedYear: year,
         });
