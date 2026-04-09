@@ -37,7 +37,7 @@
 
   <!-- Filter Bar -->
   <div id="filter-bar" class="gap-3 flex-wrap items-center bg-surface-container-lowest rounded-xl border border-outline-variant/15 p-4">
-    <form method="GET" action="/customers" class="flex gap-3 flex-wrap items-center w-full">
+    <form method="GET" action="/sale/customers" class="flex gap-3 flex-wrap items-center w-full">
       <input type="hidden" name="month" value="<%= selectedMonth %>" />
       <input type="hidden" name="year"  value="<%= selectedYear %>" />
       <div class="relative flex-1 min-w-[180px]">
@@ -57,6 +57,12 @@
         <option value="<%= o %>" <%= filters.fNhuCau === o ? 'selected' : '' %>><%= o %></option>
         <% }) %>
       </select>
+      <select name="nguoiPT" class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
+        <option value="">Tất cả người PT</option>
+        <% ['Thiết kế KT & NT','Thiết kế KT','Thiết kế NT','Thiết kế & Thi công NT','Thi công phần thô + NCHT','Thi công Hoàn thiện CB','Thi công Thô + HTCB','Thiết kế & Thi công thô','Thiết kế & Thi công HTCB','Chia khoá trao tay', 'Cải tạo' , 'Bảo trì ' , 'Thi công SP cơ khí'].forEach(o => { %>
+        <option value="<%= o %>" <%= filters.fNhuCau === o ? 'selected' : '' %>><%= o %></option>
+        <% }) %>
+      </select>
       <select name="tt" class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
         <option value="">Tất cả trạng thái</option>
         <% ['Đang xem xét','Báo giá sơ bộ','Báo giá chi tiết','Hẹn gặp KH','Đã ký hợp đồng','Đóng'].forEach(o => { %>
@@ -65,12 +71,12 @@
       </select>
       <select name="nguon" class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
         <option value="">Tất cả nguồn</option>
-        <% ['FB MKT','Zalo','Giới thiệu','Website','Google'].forEach(o => { %>
+        <% ['FB MKT','Hotline','Cá nhân','CTC/Đối tác','Thị trường','Zalo','Giới thiệu','Email/Website','Google','Telesale'].forEach(o => { %>
         <option value="<%= o %>" <%= filters.fNguon === o ? 'selected' : '' %>><%= o %></option>
         <% }) %>
       </select>
       <button type="submit" class="bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold hover:brightness-110 transition-all">Lọc</button>
-      <a href="/customers" class="flex items-center gap-1 text-on-surface-variant text-sm font-bold px-3 py-2 hover:bg-surface-container-high rounded-lg transition-all">
+      <a href="/sale/customers" class="flex items-center gap-1 text-on-surface-variant text-sm font-bold px-3 py-2 hover:bg-surface-container-high rounded-lg transition-all">
         <span class="material-symbols-outlined text-sm">close</span>Reset
       </a>
     </form>
@@ -279,7 +285,7 @@
                   onclick="openModalFromBtn(this)">
                   <span class="material-symbols-outlined text-sm">edit</span>
                 </button>
-                <form method="POST" action="/customers/<%= r.id %>?_method=DELETE"
+                <form method="POST" action="/sale/customers/<%= r.id %>?_method=DELETE"
                   onsubmit="return confirm('Xoá khách hàng này?')" style="display:inline">
                   <input type="hidden" name="_method" value="DELETE" />
                   <button type="submit"
@@ -464,7 +470,7 @@ function toggleStatusMenu(e, id) {
 
 async function changeStatus(id, newStatus, btnEl) {
   try {
-    const res = await fetch(`/customers/${id}/status`, {
+    const res = await fetch(`/sale/customers/${id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ trangThai: newStatus }),
@@ -528,7 +534,7 @@ function toggleStatusLLMenu(e, id) {
 
 async function changeStatusLL(id, newStatus, btnEl) {
   try {
-    const res = await fetch(`/customers/${id}/status-ll`, {
+    const res = await fetch(`/sale/customers/${id}/status-ll`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ trangThaiLL: newStatus }),
@@ -614,7 +620,7 @@ async function confirmHen() {
 
   try {
     // 1. Cập nhật trạng thái
-    const res1 = await fetch(`/customers/${_henCustomerId}/status`, {
+    const res1 = await fetch(`/sale/customers/${_henCustomerId}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ trangThai: 'Hẹn gặp KH' }),
@@ -623,7 +629,7 @@ async function confirmHen() {
     if (!data1.ok) throw new Error(data1.message);
 
     // 2. Cập nhật ngày hẹn + địa điểm
-    const res2 = await fetch(`/customers/${_henCustomerId}/appointment`, {
+    const res2 = await fetch(`/sale/customers/${_henCustomerId}/appointment`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ngayHen, diaDiem }),

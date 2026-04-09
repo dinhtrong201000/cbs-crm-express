@@ -97,15 +97,20 @@
                 <div class="flex flex-col gap-1">
                     <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Người Phụ
                         Trách</label>
-                    <select id="f-staff" name="staffId" class="<%= inputCls %>">
-                        <option value="">Chọn nhân viên...</option>
-                        <% (typeof staffList !=='undefined' ? staffList : []).forEach(s=> { %>
-                            <option value="<%= s.id %>">
-                                <%= s.ten %>
-                                    <%= s.isManager ? '👑' : '' %>
-                            </option>
+                    <% if (user && user.isManager) { %>
+                        <select id="f-staff" name="staffId" class="<%= inputCls %>">
+                            <option value="">Chọn nhân viên...</option>
+                            <% (typeof staffList !=='undefined' ? staffList : []).forEach(s=> { %>
+                                <option value="<%= s.id %>">
+                                    <%= s.ten %> <%= s.isManager ? '👑' : '' %>
+                                </option>
                             <% }) %>
-                    </select>
+                        </select>
+                    <% } else { %>
+                        <input type="hidden" id="f-staff" name="staffId" value="<%= user ? user.staffId : '' %>" />
+                        <input id="f-staff-display" type="text" disabled
+                            class="rounded-lg border border-outline-variant/50 px-3 py-2.5 text-sm outline-none bg-surface-container-highest text-on-surface-variant w-full cursor-not-allowed" />
+                    <% } %>
                 </div>
                 <div class="flex flex-col gap-1">
                     <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Nguồn
@@ -202,7 +207,17 @@
             document.getElementById('f-nhucau').value = customer.nhuCau || '';
             document.getElementById('f-duchi').value = customer.duChi || '';
             document.getElementById('f-tt').value = customer.trangThai || '';
-            document.getElementById('f-staff').value = customer.staffId || '';
+            const staffEl = document.getElementById('f-staff');
+            const staffDisplay = document.getElementById('f-staff-display');
+            if (staffEl) {
+                // Manager: giữ staffId của khách hàng
+                staffEl.value = customer.staffId || '';
+            } else {
+                // Nhân viên thường: luôn dùng staffId của chính mình, hiển thị tên mình
+            }
+            if (staffDisplay) {
+                staffDisplay.value = '<%= user ? user.ten : "" %>';
+            }
             document.getElementById('f-nguon').value = customer.nguon || '';
             // document.getElementById('f-nnd').value = customer.nnd || '';
             // document.getElementById('f-email').value = customer.email || '';
@@ -224,7 +239,7 @@
             const _m = String(_now.getMonth() + 1).padStart(2, '0');
             const _d = String(_now.getDate()).padStart(2, '0');
             document.getElementById('f-ngay').value = `${_y}-${_m}-${_d}`;
-            document.getElementById('f-tuan').value = Math.ceil(_now.getDate() / 7);
+            autoTuan(`${_y}-${_m}-${_d}`);
             toggleHenBlock('');
         }
 
@@ -240,10 +255,33 @@
     function autoTuan(val) {
         if (!val) return;
         // type=date trả về yyyy-MM-dd
-        const parts = val.includes('-') ? val.split('-').reverse() : val.split('/');
-        const day = parseInt(parts[0]);
-        if (!day || day < 1 || day > 31) return;
-        document.getElementById('f-tuan').value = Math.ceil(day / 7);
+        let y, m, d;
+        if (val.includes('-')) {
+            [y, m, d] = val.split('-').map(Number);
+        } else {
+            [d, m, y] = val.split('/').map(Number);
+        }
+        if (!d || !m || !y) return;
+
+        // Tính tuần theo lịch: tuần bắt đầu từ thứ 2, kết thúc chủ nhật
+        // Tìm thứ 2 đầu tiên của tháng
+        const firstDay = new Date(y, m - 1, 1).getDay(); // 0=CN, 1=T2...6=T7
+        // Số ngày từ đầu tháng đến thứ 2 đầu tiên
+        // Nếu ngày 1 là CN (0) thì thứ 2 đầu tiên là ngày 2
+        // Nếu ngày 1 là T2 (1) thì thứ 2 đầu tiên là ngày 1
+        const daysToFirstMonday = firstDay === 0 ? 1 : firstDay === 1 ? 0 : 8 - firstDay;
+        const firstMonday = 1 + daysToFirstMonday;
+
+        let tuan;
+        if (d < firstMonday) {
+            // Trước thứ 2 đầu tiên → tuần 1
+            tuan = 1;
+        } else {
+            // Từ thứ 2 đầu tiên trở đi
+            tuan = Math.ceil((d - firstMonday + 1) / 7) + 1;
+        }
+
+        document.getElementById('f-tuan').value = tuan;
     }
 
     function toggleHenBlock(val) {

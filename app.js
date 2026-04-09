@@ -53,9 +53,9 @@ app.use(session({
 app.use(flash());
 
 // Routes
-app.use("/", require("./routes/auth"));
-app.use("/", require("./routes/dashboard"));
-app.use("/customers", require("./routes/customers"));
+app.use("/sale/", require("./routes/auth"));
+app.use("/sale/", require("./routes/dashboard"));
+app.use("/sale/customers", require("./routes/customers"));
 
 // Sync DB và start server
 const PORT = process.env.PORT || 3000;

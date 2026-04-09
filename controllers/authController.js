@@ -39,7 +39,7 @@ module.exports = {
                 staffId: user.staffId,
             };
 
-            return res.json({ redirect: "/" });
+            return res.json({ redirect: "/sale/" });
         } catch (err) {
             console.error(err);
             return res.status(500).json({ message: "Có lỗi xảy ra, vui lòng thử lại" });
@@ -49,6 +49,6 @@ module.exports = {
     // Đăng xuất
     logout(req, res) {
         req.session.destroy();
-        res.redirect("/login");
+        res.redirect("/sale/login");
     },
 };

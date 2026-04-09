@@ -76,13 +76,36 @@ module.exports = {
     // Thêm khách hàng
     async store(req, res) {
         try {
-            const count = await Customer.count();
+            const tuan = parseInt(req.body.tuan) || 1;
+            const ngayFormatted = formatNgay(req.body.ngay);
+
+            // Lấy tháng/năm từ ngày nhập (dd/MM/yyyy)
+            let thang, nam;
+            if (ngayFormatted) {
+                const parts = ngayFormatted.split('/');
+                thang = parts[1];
+                nam = parts[2];
+            } else {
+                thang = String(new Date().getMonth() + 1).padStart(2, '0');
+                nam = String(new Date().getFullYear());
+            }
+
+            // Đếm số KH cùng tuần, cùng tháng/năm
+            const countInWeek = await Customer.count({
+                where: {
+                    tuan,
+                    ngay: { [Op.like]: `%/${thang}/${nam}%` },
+                }
+            });
+
+            const tt = countInWeek + 1;
+
             const staff = req.body.staffId
                 ? await Staff.findByPk(req.body.staffId)
                 : null;
 
             await Customer.create({
-                tt: count + 1,
+                tt: tt,
                 tuan: req.body.tuan || 1,
                 ngay: formatNgay(req.body.ngay),
                 ten: req.body.ten,
@@ -119,7 +142,7 @@ module.exports = {
             const customer = await Customer.findByPk(req.params.id);
             if (!customer) {
                 req.flash("error", "Không tìm thấy khách hàng");
-                return res.redirect("/customers");
+                return res.redirect("/sale/customers");
             }
 
             const staff = req.body.staffId
@@ -153,7 +176,7 @@ module.exports = {
         } catch (err) {
             console.error(err);
             req.flash("error", "Có lỗi xảy ra");
-            res.redirect("/customers");
+            res.redirect("/sale/customers");
         }
     },
 
@@ -162,18 +185,12 @@ module.exports = {
         try {
             await Customer.destroy({ where: { id: req.params.id } });
 
-            // Cập nhật lại số thứ tự
-            const remaining = await Customer.findAll({ order: [["tt", "ASC"]] });
-            for (let i = 0; i < remaining.length; i++) {
-                await remaining[i].update({ tt: i + 1 });
-            }
-
             req.flash("success", "Xóa thành công!");
-            res.redirect("/customers");
+            res.redirect("/sale/customers");
         } catch (err) {
             console.error(err);
             req.flash("error", "Có lỗi xảy ra");
-            res.redirect("/customers");
+            res.redirect("/sale/customers");
         }
     },
 
@@ -214,6 +231,78 @@ module.exports = {
             });
             return res.json({ ok: true });
         } catch (err) {
+            return res.status(500).json({ ok: false, message: err.message });
+        }
+    },
+
+    async recalculateTT(req, res) {
+        try {
+            const all = await Customer.findAll({
+                order: [["createdAt", "ASC"]],
+            });
+
+            // Group theo tuan + thang + nam
+            const groups = {};
+            for (const r of all) {
+                const parts = (r.ngay || "").split("/");
+                const thang = parts[1] || "00";
+                const nam = parts[2] || "0000";
+                const key = `${r.tuan}-${thang}-${nam}`;
+                if (!groups[key]) groups[key] = [];
+                groups[key].push(r);
+            }
+
+            let updated = 0;
+            for (const rows of Object.values(groups)) {
+                for (let i = 0; i < rows.length; i++) {
+                    await rows[i].update({ tt: i + 1 });
+                    updated++;
+                }
+            }
+
+            return res.json({ ok: true, updated });
+        } catch (err) {
+            console.error(err);
+            return res.status(500).json({ ok: false, message: err.message });
+        }
+    },
+
+    async recalculateTuan(req, res) {
+        try {
+            const all = await Customer.findAll();
+            let updated = 0;
+
+            for (const r of all) {
+                const ngay = r.ngay || "";
+                const parts = ngay.split("/");
+                if (parts.length !== 3) continue;
+
+                const d = parseInt(parts[0]);
+                const m = parseInt(parts[1]);
+                const y = parseInt(parts[2]);
+                if (!d || !m || !y) continue;
+
+                // Tính tuần theo lịch (T2 bắt đầu tuần mới)
+                const firstDay = new Date(y, m - 1, 1).getDay(); // 0=CN
+                const daysToFirstMonday = firstDay === 0 ? 1 : firstDay === 1 ? 0 : 8 - firstDay;
+                const firstMonday = 1 + daysToFirstMonday;
+
+                let tuan;
+                if (d < firstMonday) {
+                    tuan = 1;
+                } else {
+                    tuan = Math.ceil((d - firstMonday + 1) / 7) + 1;
+                }
+
+                if (tuan !== r.tuan) {
+                    await r.update({ tuan });
+                    updated++;
+                }
+            }
+
+            return res.json({ ok: true, updated });
+        } catch (err) {
+            console.error(err);
             return res.status(500).json({ ok: false, message: err.message });
         }
     },

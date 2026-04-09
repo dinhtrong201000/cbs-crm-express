@@ -136,7 +136,7 @@
             btn.textContent = 'Đang đăng nhập...';
 
             try {
-                const res = await fetch('/login', {
+                const res = await fetch('/sale/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ username, password }),
@@ -145,7 +145,7 @@
                 const data = await res.json();
 
                 if (res.ok) {
-                    window.location.href = data.redirect ?? '/dashboard';
+                    window.location.href = data.redirect ?? '/sale/dashboard';
                 } else {
                     showError(data.message ?? 'Tên đăng nhập hoặc mật khẩu không đúng.');
                 }
