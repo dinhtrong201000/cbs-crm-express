@@ -38,9 +38,9 @@
 
         <!-- Logo -->
         <div class="text-center mb-10">
-            <div
-                class="w-16 h-16 bg-primary rounded-2xl flex items-center justify-center text-white font-black text-2xl shadow-lg mx-auto mb-4">
-                CBS</div>
+            <div class="w-24 h-24 mx-auto mb-4">
+        <img src="/images/logoCBS.png" alt="CBS Vietnam" class="w-full h-full object-contain" />
+    </div>
             <h1 class="text-3xl font-black text-on-surface tracking-tight">CBS Vietnam</h1>
             <p class="text-on-surface-variant mt-1">CRM Khách Hàng — Bộ Phận Kinh Doanh</p>
         </div>
@@ -136,7 +136,7 @@
             btn.textContent = 'Đang đăng nhập...';
 
             try {
-                const res = await fetch('/sale/login', {
+                const res = await fetch('/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ username, password }),
@@ -145,7 +145,7 @@
                 const data = await res.json();
 
                 if (res.ok) {
-                    window.location.href = data.redirect ?? '/sale/dashboard';
+                    window.location.href = data.redirect ?? '/dashboard';
                 } else {
                     showError(data.message ?? 'Tên đăng nhập hoặc mật khẩu không đúng.');
                 }

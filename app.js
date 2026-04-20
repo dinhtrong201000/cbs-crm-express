@@ -4,6 +4,7 @@ require("dotenv").config({
 
 const express = require("express");
 const session = require("express-session");
+const FileStore = require("session-file-store")(session);
 const flash = require("connect-flash");
 const methodOverride = require("method-override");
 const ejsLayouts = require("express-ejs-layouts");
@@ -45,6 +46,11 @@ app.use((req, res, next) => {
 
 // Session + Flash
 app.use(session({
+    store: new FileStore({                // ← thêm option này
+        path: "./sessions",
+        ttl: 8 * 60 * 60,                // 8 tiếng (giây)
+        retries: 1,
+    }),
     secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
@@ -53,9 +59,9 @@ app.use(session({
 app.use(flash());
 
 // Routes
-app.use("/sale/", require("./routes/auth"));
-app.use("/sale/", require("./routes/dashboard"));
-app.use("/sale/customers", require("./routes/customers"));
+app.use("/", require("./routes/auth"));
+app.use("/", require("./routes/dashboard"));
+app.use("/customers", require("./routes/customers"));
 
 // Sync DB và start server
 const PORT = process.env.PORT || 3000;

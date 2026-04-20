@@ -18,10 +18,13 @@ module.exports = {
     async index(req, res) {
         const page = parseInt(req.query.page) || 1;
         const search = req.query.search || "";
+        const soTuan = req.query.tuan || "";
+        const fTuan = soTuan.match(/\d+/)?.[0] || "";
         const fLoai = req.query.loai || "";
         const fNhuCau = req.query.nhuCau || "";
         const fTT = req.query.tt || "";
         const fNguon = req.query.nguon || "";
+        const fNguoiPT = req.query.nguoiPT || "";
         const month = parseInt(req.query.month) || new Date().getMonth() + 1;
         const year = parseInt(req.query.year) || new Date().getFullYear();
 
@@ -37,15 +40,18 @@ module.exports = {
             { sdt: { [Op.like]: `%${search}%` } },
             { noiDung: { [Op.like]: `%${search}%` } },
         ];
+
+        if (fTuan) where.tuan = fTuan;
         if (fLoai) where.loai = fLoai;
         if (fNhuCau) where.nhuCau = fNhuCau;
         if (fTT) where.trangThai = fTT;
         if (fNguon) where.nguon = fNguon;
+        if (fNguoiPT) where.staffId = fNguoiPT;
 
         const { count, rows } = await Customer.findAndCountAll({
             where,
             include: [{ model: Staff }],
-            order: [["createdAt", "DESC"]],
+            order: [["tuan", "DESC"], ["tt", "DESC"]],
             limit: PER_PAGE,
             offset: (page - 1) * PER_PAGE,
         });
@@ -64,7 +70,7 @@ module.exports = {
             customers: rows,
             staffList,
             pagination: { page, totalPages, total: count },
-            filters: { search, fLoai, fNhuCau, fTT, fNguon },
+            filters: { search, fTuan, fLoai, fNhuCau, fTT, fNguon, fNguoiPT },
             selectedMonth: month,
             selectedYear: year,
             messages: {
@@ -90,15 +96,15 @@ module.exports = {
                 nam = String(new Date().getFullYear());
             }
 
-            // Đếm số KH cùng tuần, cùng tháng/năm
-            const countInWeek = await Customer.count({
+            const countInMonth = await Customer.count({
                 where: {
-                    tuan,
                     ngay: { [Op.like]: `%/${thang}/${nam}%` },
                 }
             });
 
-            const tt = countInWeek + 1;
+            const tt = countInMonth + 1;
+
+            console.log('thang:', thang, '| nam:', nam, '| count:', countInMonth);
 
             const staff = req.body.staffId
                 ? await Staff.findByPk(req.body.staffId)
@@ -128,21 +134,22 @@ module.exports = {
             });
 
             req.flash("success", "Thêm khách hàng thành công!");
-            res.redirect("/customers");
+            res.redirect("back");
         } catch (err) {
             console.error(err);
             req.flash("error", "Có lỗi xảy ra");
-            res.redirect("/customers");
+            res.redirect("back");
         }
     },
 
     // Cập nhật khách hàng
     async update(req, res) {
+        const back = req.headers.referer || "/customers";
         try {
             const customer = await Customer.findByPk(req.params.id);
             if (!customer) {
                 req.flash("error", "Không tìm thấy khách hàng");
-                return res.redirect("/sale/customers");
+                return res.redirect("/customers");
             }
 
             const staff = req.body.staffId
@@ -157,7 +164,6 @@ module.exports = {
                 loai: req.body.loai,
                 nhuCau: req.body.nhuCau,
                 duChi: req.body.duChi,
-                trangThaiLL: req.body.trangThaiLL || "",
                 trangThai: req.body.trangThai,
                 nguoiPT: staff?.ten || req.body.nguoiPT || "",
                 staffId: req.body.staffId || null,
@@ -172,11 +178,11 @@ module.exports = {
             });
 
             req.flash("success", "Cập nhật thành công!");
-            res.redirect("/customers");
+            res.redirect(back);
         } catch (err) {
             console.error(err);
             req.flash("error", "Có lỗi xảy ra");
-            res.redirect("/sale/customers");
+            res.redirect(back);
         }
     },
 
@@ -186,11 +192,11 @@ module.exports = {
             await Customer.destroy({ where: { id: req.params.id } });
 
             req.flash("success", "Xóa thành công!");
-            res.redirect("/sale/customers");
+            res.redirect("/customers");
         } catch (err) {
             console.error(err);
             req.flash("error", "Có lỗi xảy ra");
-            res.redirect("/sale/customers");
+            res.redirect("/customers");
         }
     },
 
@@ -247,7 +253,7 @@ module.exports = {
                 const parts = (r.ngay || "").split("/");
                 const thang = parts[1] || "00";
                 const nam = parts[2] || "0000";
-                const key = `${r.tuan}-${thang}-${nam}`;
+                const key = `${thang}-${nam}`;
                 if (!groups[key]) groups[key] = [];
                 groups[key].push(r);
             }
@@ -283,15 +289,13 @@ module.exports = {
                 if (!d || !m || !y) continue;
 
                 // Tính tuần theo lịch (T2 bắt đầu tuần mới)
-                const firstDay = new Date(y, m - 1, 1).getDay(); // 0=CN
-                const daysToFirstMonday = firstDay === 0 ? 1 : firstDay === 1 ? 0 : 8 - firstDay;
-                const firstMonday = 1 + daysToFirstMonday;
+                const date = new Date(y, m - 1, d);
+                const firstOfMonth = new Date(y, m - 1, 1);
 
-                let tuan;
-                if (d < firstMonday) {
-                    tuan = 1;
-                } else {
-                    tuan = Math.ceil((d - firstMonday + 1) / 7) + 1;
+                let tuan = 1;
+                for (let i = 2; i <= d; i++) {
+                    const day = new Date(y, m - 1, i).getDay();
+                    if (day === 1) tuan++; // gặp thứ Hai thì tăng tuần
                 }
 
                 if (tuan !== r.tuan) {

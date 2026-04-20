@@ -79,8 +79,14 @@ function mapRow(row, staffMap) {
     }
 
     // Tự động tìm staffId từ tên nguoiPT
-    if (obj.nguoiPT && staffMap[obj.nguoiPT]) {
-        obj.staffId = staffMap[obj.nguoiPT];
+    if (obj.nguoiPT) {
+        const staffId = staffMap[obj.nguoiPT];
+        if (staffId) {
+            obj.staffId = staffId;
+        } else {
+            console.log(`  ⚠️  Không tìm thấy staff: "${obj.nguoiPT}", bỏ qua staffId`);
+            obj.staffId = null;  // không tìm thấy thì để null, không báo lỗi
+        }
     }
 
     return obj;
@@ -119,8 +125,14 @@ async function main() {
 
             try {
                 // Kiểm tra trùng theo SĐT (nếu có) để tránh import 2 lần
-                if (data.sdt) {
-                    const exists = await Customer.findOne({ where: { sdt: data.sdt } });
+                if (data.ten) {
+                    const exists = await Customer.findOne({
+                        where: {
+                            ten: data.ten,
+                            sdt: data.sdt || "",
+                            ngay: data.ngay || "",
+                        }
+                    });
                     if (exists) {
                         console.log(`  ⏭️  Bỏ qua (đã tồn tại): ${data.ten} - ${data.sdt}`);
                         skipped++;
@@ -128,6 +140,10 @@ async function main() {
                     }
                 }
 
+                // Đảm bảo staffId không bao giờ là string
+                if (data.staffId && typeof data.staffId !== 'number') {
+                    data.staffId = null;
+                }
                 await Customer.create(data);
                 console.log(`  ✅ Đã thêm: ${data.ten}`);
                 inserted++;
@@ -137,10 +153,41 @@ async function main() {
             }
         }
 
-        // Cập nhật lại số thứ tự tt sau khi import
-        const all = await Customer.findAll({ order: [["createdAt", "ASC"]] });
-        for (let i = 0; i < all.length; i++) {
-            await all[i].update({ tt: i + 1 });
+        // Tính lại tuan và tt sau khi import
+        const all = await Customer.findAll({ order: [["ngay", "ASC"], ["createdAt", "ASC"]] });
+
+        // Tính tuan từ ngày
+        for (const r of all) {
+            const parts = (r.ngay || "").split("/");
+            if (parts.length !== 3) continue;
+            const d = parseInt(parts[0]);
+            const m = parseInt(parts[1]);
+            const y = parseInt(parts[2]);
+            if (!d || !m || !y) continue;
+
+            const firstDay = new Date(y, m - 1, 1).getDay();
+            const daysToFirstMonday = firstDay === 0 ? 1 : firstDay === 1 ? 0 : 8 - firstDay;
+            const firstMonday = 1 + daysToFirstMonday;
+            const tuan = d < firstMonday ? 1 : Math.ceil((d - firstMonday + 1) / 7) + 1;
+
+            await r.update({ tuan });
+        }
+
+        // Tính tt theo tháng/năm
+        const groups = {};
+        for (const r of all) {
+            const parts = (r.ngay || "").split("/");
+            const thang = String(parts[1] || "00").padStart(2, "0");
+            const nam = parts[2] || "0000";
+            const key = `${thang}-${nam}`;
+            if (!groups[key]) groups[key] = [];
+            groups[key].push(r);
+        }
+
+        for (const rows of Object.values(groups)) {
+            for (let i = 0; i < rows.length; i++) {
+                await rows[i].update({ tt: i + 1 });
+            }
         }
 
         console.log("\n── Kết quả ──────────────────────────");

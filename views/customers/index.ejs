@@ -1,17 +1,19 @@
 <div class="flex flex-col h-full px-8 pt-8 pb-4 gap-6">
 
   <!-- Header -->
-  <div class="flex justify-between items-end shrink-0">
+  <div id="page-header" class="flex justify-between items-end shrink-0 transition-all duration-300 hidden">
     <div>
       <h2 class="text-4xl font-extrabold tracking-tight text-on-surface">Danh Sách Khách Hàng</h2>
       <p class="text-on-surface-variant font-medium mt-1">Quản lý & cập nhật thông tin khách hàng</p>
     </div>
     <div class="flex items-center bg-surface-container-lowest p-2 rounded-xl shadow-sm border border-outline-variant/15">
-      <button onclick="openModal()"
-        class="flex items-center gap-2 bg-gradient-to-br from-primary to-primary-container text-on-primary px-4 py-2.5 rounded-lg font-bold text-sm hover:brightness-110 transition-all active:scale-95">
-        <span class="material-symbols-outlined text-lg">person_add</span>Thêm Khách Hàng
-      </button>
+      <% if (user && user.chucVu !== 'manage') { %>
+        <button onclick="openModal()"
+          class="flex items-center gap-2 bg-gradient-to-br from-primary to-primary-container text-on-primary px-4 py-2.5 rounded-lg font-bold text-sm hover:brightness-110 transition-all active:scale-95">
+          <span class="material-symbols-outlined text-lg">person_add</span>Thêm Khách Hàng
+        </button>
       <div class="h-8 w-px bg-outline-variant/30 mx-3"></div>
+      <% } %>
       <button onclick="exportExcel()"
         class="flex items-center gap-2 text-on-surface-variant font-bold text-sm px-4 py-2.5 hover:bg-surface-container-low rounded-lg transition-all">
         <span class="material-symbols-outlined text-lg">download</span>Xuất Excel
@@ -37,7 +39,7 @@
 
   <!-- Filter Bar -->
   <div id="filter-bar" class="gap-3 flex-wrap items-center bg-surface-container-lowest rounded-xl border border-outline-variant/15 p-4">
-    <form method="GET" action="/sale/customers" class="flex gap-3 flex-wrap items-center w-full">
+    <form method="GET" action="/customers" class="flex gap-3 flex-wrap items-center w-full">
       <input type="hidden" name="month" value="<%= selectedMonth %>" />
       <input type="hidden" name="year"  value="<%= selectedYear %>" />
       <div class="relative flex-1 min-w-[180px]">
@@ -45,6 +47,12 @@
         <input name="search" value="<%= filters.search %>" placeholder="Tìm tên, SĐT..."
           class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg pl-9 pr-4 py-2 text-sm outline-none" />
       </div>
+      <select name="tuan" class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
+        <option value="">Tất cả tuần</option>
+        <% ['Tuần 1','Tuần 2','Tuần 3','Tuần 4','Tuần 5'].forEach(o => { %>
+        <option value="<%= o %>" <%= ('Tuần ' + filters.fTuan) === o ? 'selected' : '' %>><%= o %></option>
+        <% }) %>
+      </select>
       <select name="loai" class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
         <option value="">Tất cả loại CT</option>
         <% ['Nhà Phố','Nhà ở + VP','Nhà ở Riêng lẻ','Biệt thự','Toà nhà VP','CHDV','Nhà thép + nhà lắp ghép','Căn hộ','Trường học','Dự án','Cải tạo VP','Toà nha chung cư','Cơ Khí','Cà phê - Nhà Hàng','Khác'].forEach(o => { %>
@@ -59,8 +67,8 @@
       </select>
       <select name="nguoiPT" class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
         <option value="">Tất cả người PT</option>
-        <% ['Thiết kế KT & NT','Thiết kế KT','Thiết kế NT','Thiết kế & Thi công NT','Thi công phần thô + NCHT','Thi công Hoàn thiện CB','Thi công Thô + HTCB','Thiết kế & Thi công thô','Thiết kế & Thi công HTCB','Chia khoá trao tay', 'Cải tạo' , 'Bảo trì ' , 'Thi công SP cơ khí'].forEach(o => { %>
-        <option value="<%= o %>" <%= filters.fNhuCau === o ? 'selected' : '' %>><%= o %></option>
+        <% staffList.forEach(s => { %>
+        <option value="<%= s.id %>" <%= filters.fNguoiPT == s.id ? 'selected' : '' %>><%= s.ten %></option>
         <% }) %>
       </select>
       <select name="tt" class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
@@ -76,7 +84,7 @@
         <% }) %>
       </select>
       <button type="submit" class="bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold hover:brightness-110 transition-all">Lọc</button>
-      <a href="/sale/customers" class="flex items-center gap-1 text-on-surface-variant text-sm font-bold px-3 py-2 hover:bg-surface-container-high rounded-lg transition-all">
+      <a href="/customers" class="flex items-center gap-1 text-on-surface-variant text-sm font-bold px-3 py-2 hover:bg-surface-container-high rounded-lg transition-all">
         <span class="material-symbols-outlined text-sm">close</span>Reset
       </a>
     </form>
@@ -88,10 +96,10 @@
       <table class="w-full text-left" style="min-width:1200px">
         <thead class="sticky top-0 bg-surface-container-low/90 backdrop-blur-md z-20 border-b border-outline-variant/15">
           <tr>
-            <% ['Tuần/Ngày','Loại CT','Nhu Cầu','Thông Tin KH','Nội Dung Sơ Bộ','Dự Chi','Người PT','Trạng Thái LL','Trạng Thái KH','Thao Tác'].forEach(h => { %>
+            <% ['Tuần/Ngày','Loại CT','Nhu Cầu','Thông Tin KH','Nội Dung Sơ Bộ','Dự Chi','PT/Ngày CN','Trạng Thái LL','Trạng Thái KH','Thao Tác'].forEach(h => { %>
             <th class="py-4 px-5 text-[10px] uppercase tracking-widest font-black text-on-surface-variant whitespace-nowrap"><%= h %></th>
             <% }) %>
-          </tr>
+          </tr> 
         </thead>
         <tbody class="divide-y divide-outline-variant/10">
           <% if (customers.length === 0) { %>
@@ -113,8 +121,7 @@
               'Đóng':              'bg-red-100 text-red-500',
             }[r.trangThai] || 'bg-surface-container text-on-surface-variant';
           %>
-          <tr class="hover:bg-surface-container-low/50 transition-colors cursor-default group"
-              onmouseenter="showTip(event,<%= r.id %>)" onmouseleave="hideTip()">
+          <tr class="hover:bg-surface-container-low/50 transition-colors cursor-default group">
             <td class="py-5 px-5">
               <div class="font-bold text-primary text-sm tabular-nums">#W<%= r.tuan %>-<%= String(r.tt).padStart(2,'0') %></div>
               <div class="text-[11px] text-on-surface-variant font-medium mt-0.5"><%= r.ngay||'—' %></div>
@@ -149,6 +156,13 @@
             </td>
             <td class="py-5 px-5 text-right">
               <% if (r.nguoiPT) { %><div class="font-bold text-sm text-on-surface"><%= r.nguoiPT %></div><% } %>
+              <div class="text-[11px] text-on-surface-variant font-medium mt-0.5">
+                <%= new Date(r.updatedAt).toLocaleDateString('vi-VN', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric'
+                }) %>
+              </div>
             </td>
             <td class="py-5 px-5" onmouseenter="hideTip()">
               <div class="flex justify-center">
@@ -262,37 +276,40 @@
                   onclick="openViewModalFromBtn(this)">
                   <span class="material-symbols-outlined text-sm">visibility</span>
                 </button>
-                <button
-                  class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-all"
-                  title="Sửa"
-                  data-id="<%= r.id %>"
-                  data-tuan="<%= r.tuan %>"
-                  data-ngay="<%= r.ngay %>"
-                  data-ten="<%= r.ten %>"
-                  data-sdt="<%= r.sdt %>"
-                  data-loai="<%= r.loai %>"
-                  data-nhucau="<%= r.nhuCau %>"
-                  data-duchi="<%= r.duChi %>"
-                  data-trangthai="<%= r.trangThai %>"
-                  data-staffid="<%= r.staffId || '' %>"
-                  data-nguon="<%= r.nguon %>"
-                  data-nnd="<%= r.nnd %>"
-                  data-email="<%= r.email %>"
-                  data-noidung="<%= r.noiDung || '' %>"
-                  data-note="<%= r.note || '' %>"
-                  data-diadiem="<%= r.diaDiem || '' %>"
-                  data-ngayhen="<%= r.ngayHen ? new Date(r.ngayHen).toISOString().slice(0,16) : '' %>"
-                  onclick="openModalFromBtn(this)">
-                  <span class="material-symbols-outlined text-sm">edit</span>
-                </button>
-                <form method="POST" action="/sale/customers/<%= r.id %>?_method=DELETE"
-                  onsubmit="return confirm('Xoá khách hàng này?')" style="display:inline">
-                  <input type="hidden" name="_method" value="DELETE" />
-                  <button type="submit"
-                    class="p-1.5 rounded-lg hover:bg-error-container text-on-surface-variant hover:text-tertiary transition-all" title="Xoá">
-                    <span class="material-symbols-outlined text-sm">delete</span>
+                <% if (user && user.chucVu !== 'manage') { %>
+                  <button
+                    class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-all"
+                    title="Sửa"
+                    data-id="<%= r.id %>"
+                    data-tuan="<%= r.tuan %>"
+                    data-ngay="<%= r.ngay %>"
+                    data-ten="<%= r.ten %>"
+                    data-sdt="<%= r.sdt %>"
+                    data-loai="<%= r.loai %>"
+                    data-nhucau="<%= r.nhuCau %>"
+                    data-duchi="<%= r.duChi %>"
+                    data-trangthai="<%= r.trangThai %>"
+                    data-staffid="<%= r.staffId || '' %>"
+                    data-staffname="<%= r.Staff ? r.Staff.ten : r.nguoiPT || '' %>"
+                    data-nguon="<%= r.nguon %>"
+                    data-nnd="<%= r.nnd %>"
+                    data-email="<%= r.email %>"
+                    data-noidung="<%= r.noiDung || '' %>"
+                    data-note="<%= r.note || '' %>"
+                    data-diadiem="<%= r.diaDiem || '' %>"
+                    data-ngayhen="<%= r.ngayHen ? new Date(r.ngayHen).toISOString().slice(0,16) : '' %>"
+                    onclick="openModalFromBtn(this)">
+                    <span class="material-symbols-outlined text-sm">edit</span>
                   </button>
-                </form>
+                  <form method="POST" action="/customers/<%= r.id %>?_method=DELETE"
+                    onsubmit="return confirm('Xoá khách hàng này?')" style="display:inline">
+                    <input type="hidden" name="_method" value="DELETE" />
+                    <button type="submit"
+                      class="p-1.5 rounded-lg hover:bg-error-container text-on-surface-variant hover:text-tertiary transition-all" title="Xoá">
+                      <span class="material-symbols-outlined text-sm">delete</span>
+                    </button>
+                  </form>
+                <% } %>
               </div>
             </td>
           </tr>
@@ -310,20 +327,20 @@
       <% if (pagination.totalPages > 1) { %>
       <div class="flex items-center gap-1">
         <% if (pagination.page > 1) { %>
-        <a href="?page=<%= pagination.page - 1 %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&loai=<%= filters.fLoai %>&nhuCau=<%= filters.fNhuCau %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
+        <a href="?page=<%= pagination.page - 1 %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&tuan=<%= filters.fTuan %>&loai=<%= filters.fLoai %>&nhuCau=<%= filters.fNhuCau %>&nguoiPT=<%= filters.fNguoiPT %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
           class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-colors">
           <span class="material-symbols-outlined text-sm">chevron_left</span>
         </a>
         <% } %>
         <% for(let i=1; i<=pagination.totalPages; i++) { %>
-        <a href="?page=<%= i %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&loai=<%= filters.fLoai %>&nhuCau=<%= filters.fNhuCau %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
+        <a href="?page=<%= i %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&tuan=<%= filters.fTuan %>&loai=<%= filters.fLoai %>&nhuCau=<%= filters.fNhuCau %>&nguoiPT=<%= filters.fNguoiPT %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
           class="w-8 h-8 flex items-center justify-center text-xs font-bold rounded-lg transition-colors
                  <%= i === pagination.page ? 'bg-primary text-white shadow-sm' : 'text-on-surface-variant hover:bg-surface-container-high' %>">
           <%= i %>
         </a>
         <% } %>
         <% if (pagination.page < pagination.totalPages) { %>
-        <a href="?page=<%= pagination.page + 1 %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&loai=<%= filters.fLoai %>&nhuCau=<%= filters.fNhuCau %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
+        <a href="?page=<%= pagination.page + 1 %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&tuan=<%= filters.fTuan %>&loai=<%= filters.fLoai %>&nhuCau=<%= filters.fNhuCau %>&nguoiPT=<%= filters.fNguoiPT %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
           class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-colors">
           <span class="material-symbols-outlined text-sm">chevron_right</span>
         </a>
@@ -470,7 +487,7 @@ function toggleStatusMenu(e, id) {
 
 async function changeStatus(id, newStatus, btnEl) {
   try {
-    const res = await fetch(`/sale/customers/${id}/status`, {
+    const res = await fetch(`/customers/${id}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ trangThai: newStatus }),
@@ -534,7 +551,7 @@ function toggleStatusLLMenu(e, id) {
 
 async function changeStatusLL(id, newStatus, btnEl) {
   try {
-    const res = await fetch(`/sale/customers/${id}/status-ll`, {
+    const res = await fetch(`/customers/${id}/status-ll`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ trangThaiLL: newStatus }),
@@ -584,6 +601,7 @@ function openModalFromBtn(btn) {
     duChi:      d.duchi,
     trangThai:  d.trangthai,
     staffId:    d.staffid,
+    staffName:  d.staffname,
     nguon:      d.nguon,
     nnd:        d.nnd,
     email:      d.email,
@@ -620,7 +638,7 @@ async function confirmHen() {
 
   try {
     // 1. Cập nhật trạng thái
-    const res1 = await fetch(`/sale/customers/${_henCustomerId}/status`, {
+    const res1 = await fetch(`/customers/${_henCustomerId}/status`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ trangThai: 'Hẹn gặp KH' }),
@@ -629,7 +647,7 @@ async function confirmHen() {
     if (!data1.ok) throw new Error(data1.message);
 
     // 2. Cập nhật ngày hẹn + địa điểm
-    const res2 = await fetch(`/sale/customers/${_henCustomerId}/appointment`, {
+    const res2 = await fetch(`/customers/${_henCustomerId}/appointment`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ ngayHen, diaDiem }),

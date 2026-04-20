@@ -10,11 +10,13 @@
         </div>
         <div
             class="flex items-center bg-surface-container-lowest p-2 rounded-xl shadow-sm border border-outline-variant/15">
+            <% if (user && user.chucVu !== 'manage') { %>
             <button onclick="openModal()"
                 class="flex items-center gap-2 bg-gradient-to-br from-primary to-primary-container text-on-primary px-4 py-2.5 rounded-lg font-bold text-sm hover:brightness-110 transition-all active:scale-95">
                 <span class="material-symbols-outlined text-lg">person_add</span>Thêm Khách Hàng
             </button>
             <div class="h-8 w-px bg-outline-variant/30 mx-3"></div>
+            <% } %>
             <button onclick="exportExcel()"
                 class="flex items-center gap-2 text-on-surface-variant font-bold text-sm px-4 py-2.5 hover:bg-surface-container-low rounded-lg transition-all active:scale-95">
                 <span class="material-symbols-outlined text-lg">download</span>Xuất Excel

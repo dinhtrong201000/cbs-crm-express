@@ -178,7 +178,7 @@
 
     function openModal(customer = null) {
         const form = document.getElementById('customer-form');
-        const fields = ['tuan', 'ngay', 'ten', 'sdt', 'loai', 'nhucau', 'duchi', 'tt', 'staff', 'nguon', 'noidung', 'note'];
+        const fields = ['tuan', 'ngay', 'ten', 'sdt', 'loai', 'nhucau', 'duchi', 'tt', 'nguon', 'noidung', 'note'];
 
         // Reset form
         fields.forEach(f => {
@@ -216,7 +216,7 @@
                 // Nhân viên thường: luôn dùng staffId của chính mình, hiển thị tên mình
             }
             if (staffDisplay) {
-                staffDisplay.value = '<%= user ? user.ten : "" %>';
+                staffDisplay.value = customer.staffName || '<%= user ? user.ten : "" %>';
             }
             document.getElementById('f-nguon').value = customer.nguon || '';
             // document.getElementById('f-nnd').value = customer.nnd || '';
@@ -234,6 +234,16 @@
             document.getElementById('modal-submit-text').textContent = 'Lưu Khách Hàng';
             document.getElementById('form-method').value = 'POST';
             document.getElementById('customer-form').action = '/customers';
+            // Reset f-staff về staffId của user đang đăng nhập
+            const staffEl = document.getElementById('f-staff');
+            if (staffEl && staffEl.type === 'hidden') {
+                staffEl.value = '<%= user ? user.staffId : "" %>';
+            }
+
+            const staffDisplayAdd = document.getElementById('f-staff-display');
+            if (staffDisplayAdd) {
+                staffDisplayAdd.value = '<%= user ? user.ten : "" %>';
+            }
             const _now = new Date();
             const _y = _now.getFullYear();
             const _m = String(_now.getMonth() + 1).padStart(2, '0');
@@ -263,22 +273,10 @@
         }
         if (!d || !m || !y) return;
 
-        // Tính tuần theo lịch: tuần bắt đầu từ thứ 2, kết thúc chủ nhật
-        // Tìm thứ 2 đầu tiên của tháng
-        const firstDay = new Date(y, m - 1, 1).getDay(); // 0=CN, 1=T2...6=T7
-        // Số ngày từ đầu tháng đến thứ 2 đầu tiên
-        // Nếu ngày 1 là CN (0) thì thứ 2 đầu tiên là ngày 2
-        // Nếu ngày 1 là T2 (1) thì thứ 2 đầu tiên là ngày 1
-        const daysToFirstMonday = firstDay === 0 ? 1 : firstDay === 1 ? 0 : 8 - firstDay;
-        const firstMonday = 1 + daysToFirstMonday;
-
-        let tuan;
-        if (d < firstMonday) {
-            // Trước thứ 2 đầu tiên → tuần 1
-            tuan = 1;
-        } else {
-            // Từ thứ 2 đầu tiên trở đi
-            tuan = Math.ceil((d - firstMonday + 1) / 7) + 1;
+        let tuan = 1;
+        for (let i = 2; i <= d; i++) {
+            const day = new Date(y, m - 1, i).getDay();
+            if (day === 1) tuan++;
         }
 
         document.getElementById('f-tuan').value = tuan;
