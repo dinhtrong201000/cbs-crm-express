@@ -3,6 +3,8 @@ require("dotenv").config({
 });
 
 const express = require("express");
+const http = require("http");
+const { Server } = require("socket.io"); 
 const session = require("express-session");
 const FileStore = require("session-file-store")(session);
 const flash = require("connect-flash");
@@ -12,6 +14,9 @@ const path = require("path");
 const { sequelize } = require("./models");
 
 const app = express();
+const server = http.createServer(app);                     // ← thêm
+const io = new Server(server);                             // ← thêm
+app.set("io", io);  
 
 // View engine
 app.set("view engine", "ejs");
@@ -63,6 +68,13 @@ app.use("/", require("./routes/auth"));
 app.use("/", require("./routes/dashboard"));
 app.use("/customers", require("./routes/customers"));
 
+io.on("connection", (socket) => {
+    console.log("🔌 Client kết nối:", socket.id);
+    socket.on("disconnect", () => {
+        console.log("❌ Client ngắt kết nối:", socket.id);
+    });
+});
+
 // Sync DB và start server
 const PORT = process.env.PORT || 3000;
 sequelize.authenticate()
@@ -71,7 +83,7 @@ sequelize.authenticate()
         return sequelize.sync({ alter: false });
     })
     .then(() => {
-        app.listen(PORT, () => {
+        server.listen(PORT, () => {                        // ← đổi app.listen → server.listen
             console.log(`🚀 Server đang chạy tại http://localhost:${PORT}`);
         });
     })

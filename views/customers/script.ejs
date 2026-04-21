@@ -1,0 +1,435 @@
+<script>
+    function toggleFilter() {
+        const fb = document.getElementById('filter-bar');
+        fb.classList.toggle('hidden');
+        fb.classList.toggle('flex');
+    }
+
+    function exportExcel() {
+        const rows = customersData.map(r => ({
+            'STT': r.tt, 'Tuần': r.tuan, 'Ngày': r.ngay,
+            'Loại CT': r.loai, 'Nhu cầu': r.nhuCau,
+            'Tên KH': r.ten, 'SĐT': r.sdt, 'Email': r.email,
+            'Dự chi': r.duChi, 'Trạng thái': r.trangThai,
+            'Người PT': r.nguoiPT, 'Nguồn': r.nguon,
+            'Nội dung': r.noiDung, 'Ghi chú': r.note,
+        }));
+        const ws = XLSX.utils.json_to_sheet(rows);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'KH');
+        const d = new Date();
+        XLSX.writeFile(wb, `CBS_CRM_${d.getDate().toString().padStart(2, '0')}${(d.getMonth() + 1).toString().padStart(2, '0')}${d.getFullYear()}.xlsx`);
+    }
+
+    // Map màu badge theo trạng thái
+    const statusClass = {
+        'Đang xem xét': 'bg-blue-50 text-blue-600',
+        'Báo giá sơ bộ': 'bg-amber-100 text-amber-700',
+        'Báo giá chi tiết': 'bg-orange-100 text-orange-700',
+        'Hẹn gặp KH': 'bg-purple-100 text-purple-700',
+        'Đã ký hợp đồng': 'bg-green-100 text-green-700',
+        'Đóng': 'bg-red-100 text-red-500',
+    };
+
+    function toggleStatusMenu(e, id) {
+        e.stopPropagation();
+        // Đóng tất cả menu khác
+        document.querySelectorAll('[id^="status-menu-"]').forEach(m => {
+            if (m.id !== `status-menu-${id}`) m.classList.add('hidden');
+        });
+        document.getElementById(`status-menu-${id}`).classList.toggle('hidden');
+    }
+
+    async function changeStatus(id, newStatus, btnEl) {
+        try {
+            const res = await fetch(`/customers/${id}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ trangThai: newStatus }),
+            });
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.message);
+
+            // Cập nhật badge không reload trang
+            const menu = document.getElementById(`status-menu-${id}`);
+            const badge = menu.previousElementSibling;
+            const cls = statusClass[newStatus] || '';
+
+            // Đổi màu + text badge
+            badge.className = badge.className
+                .replace(/bg-\S+/g, '').replace(/text-\S+/g, '').trim();
+            badge.className += ` inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer hover:brightness-90 transition-all ${cls}`;
+            badge.childNodes[0].textContent = newStatus;
+
+            // Cập nhật dấu check trong menu
+            menu.querySelectorAll('button').forEach(b => {
+                const icon = b.querySelector('.material-symbols-outlined');
+                if (icon) icon.remove();
+                b.classList.remove('font-bold');
+                b.classList.add('font-medium');
+            });
+            const activeBtn = btnEl;
+            activeBtn.classList.add('font-bold');
+            activeBtn.classList.remove('font-medium');
+            const check = document.createElement('span');
+            check.className = 'material-symbols-outlined ml-auto text-primary';
+            check.style.fontSize = '14px';
+            check.textContent = 'check';
+            activeBtn.appendChild(check);
+
+            menu.classList.add('hidden');
+        } catch (err) {
+            alert('Không thể cập nhật trạng thái: ' + err.message);
+        }
+    }
+
+    // Click bên ngoài → đóng tất cả menu
+    document.addEventListener('click', () => {
+        document.querySelectorAll('[id^="status-menu-"],[id^="status-ll-menu-"]').forEach(m => m.classList.add('hidden'));
+    });
+
+
+    const statusLLClass = {
+        'Chưa liên hệ': 'bg-secondary-container text-on-secondary-container',
+        'Đã liên hệ': 'bg-green-100 text-green-700',
+        'Không lh được': 'bg-tertiary-container text-on-tertiary',
+        'Thông tin sai': 'bg-amber-container text-amber',
+    };
+
+    function toggleStatusLLMenu(e, id) {
+        e.stopPropagation();
+        document.querySelectorAll('[id^="status-ll-menu-"]').forEach(m => {
+            if (m.id !== `status-ll-menu-${id}`) m.classList.add('hidden');
+        });
+        document.getElementById(`status-ll-menu-${id}`).classList.toggle('hidden');
+    }
+
+    async function changeStatusLL(id, newStatus, btnEl) {
+        try {
+            const res = await fetch(`/customers/${id}/status-ll`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ trangThaiLL: newStatus }),
+            });
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.message);
+
+            const menu = document.getElementById(`status-ll-menu-${id}`);
+            const badge = menu.previousElementSibling;
+            const cls = statusLLClass[newStatus] || '';
+
+            badge.className = badge.className
+                .replace(/bg-\S+/g, '').replace(/text-\S+/g, '').trim();
+            badge.className += ` inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer hover:brightness-90 transition-all ${cls}`;
+            badge.childNodes[0].textContent = newStatus;
+
+            menu.querySelectorAll('button').forEach(b => {
+                const icon = b.querySelector('.material-symbols-outlined');
+                if (icon) icon.remove();
+                b.classList.remove('font-bold');
+                b.classList.add('font-medium');
+            });
+            btnEl.classList.add('font-bold');
+            btnEl.classList.remove('font-medium');
+            const check = document.createElement('span');
+            check.className = 'material-symbols-outlined ml-auto text-primary';
+            check.style.fontSize = '14px';
+            check.textContent = 'check';
+            btnEl.appendChild(check);
+
+            menu.classList.add('hidden');
+        } catch (err) {
+            alert('Không thể cập nhật: ' + err.message);
+        }
+    }
+
+    function openModalFromBtn(btn) {
+        const d = btn.dataset;
+        openModal({
+            id: d.id,
+            tuan: d.tuan,
+            ngay: d.ngay,
+            ten: d.ten,
+            sdt: d.sdt,
+            loai: d.loai,
+            nhuCau: d.nhucau,
+            duChi: d.duchi,
+            trangThai: d.trangthai,
+            staffId: d.staffid,
+            staffName: d.staffname,
+            nguon: d.nguon,
+            nnd: d.nnd,
+            email: d.email,
+            noiDung: d.noidung,
+            note: d.note,
+            diaDiem: d.diadiem,
+            ngayHen: d.ngayhen,
+        });
+    }
+
+    let _henCustomerId = null;
+    let _henBtnEl = null;
+
+    function openHenPopup(id, btnEl) {
+        _henCustomerId = id;
+        _henBtnEl = btnEl;
+        // Set giá trị mặc định datetime = bây giờ + 1 ngày
+        const tomorrow = new Date(Date.now() + 86400000);
+        tomorrow.setHours(9, 0, 0, 0);
+        document.getElementById('hen-ngay').value = tomorrow.toISOString().slice(0, 16);
+        document.getElementById('hen-diadiem').value = '';
+        document.getElementById('hen-popup').classList.remove('hidden');
+    }
+
+    function closeHenPopup() {
+        document.getElementById('hen-popup').classList.add('hidden');
+        _henCustomerId = null;
+        _henBtnEl = null;
+    }
+
+    async function confirmHen() {
+        const ngayHen = document.getElementById('hen-ngay').value;
+        const diaDiem = document.getElementById('hen-diadiem').value;
+
+        try {
+            // 1. Cập nhật trạng thái
+            const res1 = await fetch(`/customers/${_henCustomerId}/status`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ trangThai: 'Hẹn gặp KH' }),
+            });
+            const data1 = await res1.json();
+            if (!data1.ok) throw new Error(data1.message);
+
+            // 2. Cập nhật ngày hẹn + địa điểm
+            const res2 = await fetch(`/customers/${_henCustomerId}/appointment`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ngayHen, diaDiem }),
+            });
+            const data2 = await res2.json();
+            if (!data2.ok) throw new Error(data2.message);
+
+            // 3. Cập nhật badge UI
+            const menu = document.getElementById(`status-menu-${_henCustomerId}`);
+            const badge = menu.previousElementSibling;
+            const cls = statusClass['Hẹn gặp KH'];
+            badge.className = badge.className.replace(/bg-\S+/g, '').replace(/text-\S+/g, '').trim();
+            badge.className += ` inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer hover:brightness-90 transition-all ${cls}`;
+            badge.childNodes[0].textContent = 'Hẹn gặp KH';
+
+            menu.querySelectorAll('button').forEach(b => {
+                const icon = b.querySelector('.material-symbols-outlined');
+                if (icon) icon.remove();
+                b.classList.remove('font-bold');
+                b.classList.add('font-medium');
+            });
+            if (_henBtnEl) {
+                _henBtnEl.classList.add('font-bold');
+                _henBtnEl.classList.remove('font-medium');
+                const check = document.createElement('span');
+                check.className = 'material-symbols-outlined ml-auto text-primary';
+                check.style.fontSize = '14px';
+                check.textContent = 'check';
+                _henBtnEl.appendChild(check);
+            }
+
+            menu.classList.add('hidden');
+            closeHenPopup();
+        } catch (err) {
+            alert('Lỗi: ' + err.message);
+        }
+    }
+
+    function openViewModalFromBtn(btn) {
+        const d = btn.dataset;
+        openViewModal({
+            id: d.id,
+            tuan: d.tuan,
+            ngay: d.ngay,
+            ten: d.ten,
+            sdt: d.sdt,
+            loai: d.loai,
+            nhuCau: d.nhucau,
+            duChi: d.duchi,
+            trangThai: d.trangthai,
+            trangThaiLL: d.trangthaill,
+            nguoiPT: d.nguoipt,
+            nguon: d.nguon,
+            nnd: d.nnd,
+            email: d.email,
+            noiDung: d.noidung,
+            note: d.note,
+            diaDiem: d.diadiem,
+            ngayHen: d.ngayhen,
+        });
+    }
+    function openViewModal(r) {
+        const initials = (name) => (name || '?').split(' ').slice(-2).map(w => w[0]).join('').toUpperCase().slice(0, 2);
+
+        document.getElementById('vm-avatar').textContent = initials(r.ten);
+        document.getElementById('vm-ten').textContent = r.ten || '—';
+        document.getElementById('vm-sdt').textContent = r.sdt || '—';
+        document.getElementById('vm-tuan-ngay').textContent = `W${r.tuan} · ${r.ngay || '—'}`;
+        document.getElementById('vm-loai').textContent = r.loai || '—';
+        document.getElementById('vm-nhucau').textContent = r.nhuCau || '—';
+        document.getElementById('vm-duchi').textContent = r.duChi || '—';
+        document.getElementById('vm-nguon').textContent = r.nguon || '—';
+        document.getElementById('vm-email').textContent = r.email || '—';
+        document.getElementById('vm-nguoipt').textContent = r.nguoiPT || '—';
+        document.getElementById('vm-nnd').textContent = r.nnd || '—';
+
+        // Badges trạng thái
+        const scMap = {
+            'Đang xem xét': 'bg-blue-50 text-blue-600',
+            'Báo giá sơ bộ': 'bg-amber-100 text-amber-700',
+            'Báo giá chi tiết': 'bg-orange-100 text-orange-700',
+            'Hẹn gặp KH': 'bg-purple-100 text-purple-700',
+            'Đã ký hợp đồng': 'bg-green-100 text-green-700',
+            'Đóng': 'bg-red-100 text-red-500',
+            'Chưa liên hệ': 'bg-surface-container text-on-surface-variant',
+            'Đã liên hệ': 'bg-green-100 text-green-700',
+            'Không lh được': 'bg-red-100 text-red-500',
+            'Thông tin sai': 'bg-amber-100 text-amber-700',
+        };
+        const badge = (val) => val ? `<span class="inline-flex px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide ${scMap[val] || 'bg-surface-container text-on-surface-variant'}">${val}</span>` : '';
+        document.getElementById('vm-badges').innerHTML = badge(r.trangThaiLL) + badge(r.trangThai);
+
+        // Lịch hẹn
+        const henBlock = document.getElementById('vm-hen-block');
+        if (r.ngayHen) {
+            document.getElementById('vm-ngayhen').textContent = new Date(r.ngayHen).toLocaleString('vi-VN');
+            document.getElementById('vm-diadiem').textContent = r.diaDiem || 'Chưa xác định';
+            henBlock.classList.remove('hidden');
+        } else {
+            henBlock.classList.add('hidden');
+        }
+
+        // Nội dung
+        const ndBlock = document.getElementById('vm-noidung-block');
+        if (r.noiDung) {
+            document.getElementById('vm-noidung').textContent = r.noiDung;
+            ndBlock.classList.remove('hidden');
+        } else { ndBlock.classList.add('hidden'); }
+
+        // Ghi chú
+        const noteBlock = document.getElementById('vm-note-block');
+        if (r.note) {
+            document.getElementById('vm-note').textContent = r.note;
+            noteBlock.classList.remove('hidden');
+        } else { noteBlock.classList.add('hidden'); }
+
+        document.getElementById('view-modal-bg').classList.remove('hidden');
+    }
+
+    function closeViewModal() {
+        document.getElementById('view-modal-bg').classList.add('hidden');
+    }
+</script>
+
+<script>
+    let _deleteId = null;
+
+    function deleteCustomer(id, ten) {
+        _deleteId = id;
+        document.getElementById('confirm-message').textContent = `Bạn có chắc muốn xoá "${ten}"?`;
+        const dialog = document.getElementById('confirm-dialog');
+        dialog.classList.remove('hidden');
+        dialog.classList.add('flex');
+        document.getElementById('confirm-ok').onclick = confirmDelete;
+    }
+
+    function closeConfirm() {
+        const dialog = document.getElementById('confirm-dialog');
+        dialog.classList.add('hidden');
+        dialog.classList.remove('flex');
+        _deleteId = null;
+    }
+
+    async function confirmDelete() {
+        if (!_deleteId) return;
+        const idToDelete = _deleteId;
+        closeConfirm();
+        const res = await fetch(`/customers/${idToDelete}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: '_method=DELETE'
+        });
+        const data = await res.json();
+        const el = document.getElementById(data.ok ? 'msg-success' : 'msg-error');
+        el.textContent = data.message;
+        el.classList.remove('hidden');
+        setTimeout(() => el.classList.add('hidden'), 3000);
+    }
+</script>
+<script src="/socket.io/socket.io.js"></script>
+<script>
+    const socket = io();
+
+    socket.on("customer:created", ({socketId }) => {
+        if (socket.id === socketId) setTimeout(() => location.reload(), 500);
+    });
+
+    socket.on("customer:updated", ({customer }) => {       
+        const row = document.querySelector(`tr[data-customer-id="${customer.id}"]`);
+        if (!row) return;
+
+        // Cập nhật từng cell
+        row.querySelector('.cell-tuan-tt').innerHTML = `
+            <div class="font-bold text-primary text-sm tabular-nums">#W${customer.tuan}-${String(customer.tt).padStart(2,'0')}</div>
+            <div class="text-[11px] text-on-surface-variant font-medium mt-0.5">${customer.ngay || '—'}</div>
+        `;
+        row.querySelector('.cell-ten').textContent = customer.ten || '—';
+        row.querySelector('.cell-sdt').textContent = customer.sdt || '—';
+        row.querySelector('.cell-loai').textContent = customer.loai || '—';
+        row.querySelector('.cell-nguon').textContent = customer.nguon || '';
+        row.querySelector('.cell-nhucau').textContent = customer.nhuCau || '—';
+        row.querySelector('.cell-duchi').textContent = customer.duChi || '—';
+        row.querySelector('.cell-nguoipt').textContent = customer.nguoiPT || '—';
+        row.querySelector('.cell-noidung').textContent = customer.noiDung || '—';
+
+        // Cập nhật data attributes cho nút Xem
+        const viewBtn = row.querySelector('button[title="Xem"]');
+        if (viewBtn) {
+            viewBtn.dataset.tuan = customer.tuan || '';
+            viewBtn.dataset.ngay = customer.ngay || '';
+            viewBtn.dataset.ten = customer.ten || '';
+            viewBtn.dataset.sdt = customer.sdt || '';
+            viewBtn.dataset.loai = customer.loai || '';
+            viewBtn.dataset.nhucau = customer.nhuCau || '';
+            viewBtn.dataset.duchi = customer.duChi || '';
+            viewBtn.dataset.trangthai = customer.trangThai || '';
+            viewBtn.dataset.nguoipt = customer.nguoiPT || '';
+            viewBtn.dataset.nguon = customer.nguon || '';
+            viewBtn.dataset.noidung = customer.noiDung || '';
+            viewBtn.dataset.note = customer.note || '';
+            viewBtn.dataset.diadiem = customer.diaDiem || '';
+            viewBtn.dataset.ngayhen = customer.ngayHen ? new Date(customer.ngayHen).toISOString() : '';
+        }
+
+        // Cập nhật data attributes cho nút Sửa
+        const editBtn = row.querySelector('button[title="Sửa"]');
+        if (editBtn) {
+            editBtn.dataset.tuan = customer.tuan || '';
+            editBtn.dataset.ngay = customer.ngay || '';
+            editBtn.dataset.ten = customer.ten || '';
+            editBtn.dataset.sdt = customer.sdt || '';
+            editBtn.dataset.loai = customer.loai || '';
+            editBtn.dataset.nhucau = customer.nhuCau || '';
+            editBtn.dataset.duchi = customer.duChi || '';
+            editBtn.dataset.trangthai = customer.trangThai || '';
+            editBtn.dataset.staffid = customer.staffId || '';
+            editBtn.dataset.staffname = customer.staffName || customer.nguoiPT || '';
+            editBtn.dataset.nguon = customer.nguon || '';
+            editBtn.dataset.noidung = customer.noiDung || '';
+            editBtn.dataset.note = customer.note || '';
+            editBtn.dataset.diadiem = customer.diaDiem || '';
+            editBtn.dataset.ngayhen = customer.ngayHen ? new Date(customer.ngayHen).toISOString().slice(0,16) : '';
+        }
+    });
+
+    socket.on("customer:deleted", ({ id, ok, message }) => {
+        const row = document.querySelector(`tr[data-customer-id="${id}"]`);
+        if (row) row.remove();
+    });
+</script>

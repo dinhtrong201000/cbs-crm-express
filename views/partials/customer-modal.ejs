@@ -14,12 +14,12 @@
             </button>
         </div>
 
-        <form id="customer-form" method="POST" action="/customers">
+        <form id="customer-form" method="POST" action="/customers" onsubmit="handleFormSubmit(event)">
             <input type="hidden" name="_method" id="form-method" value="POST" />
             <input type="hidden" name="id" id="f-id" />
 
             <div class="p-7 grid grid-cols-2 gap-4">
-                <div class="flex flex-col gap-1">
+                <div class="flex flex-col gap-1 hidden">
                     <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Tuần</label>
                     <input id="f-tuan" name="tuan" type="number" min="1" max="5" placeholder="1–5"
                         class="<%= inputCls %>" readonly />
@@ -39,6 +39,25 @@
                     <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Số Điện
                         Thoại</label>
                     <input id="f-sdt" name="sdt" type="text" placeholder="09xx xxx xxx" class="<%= inputCls %>" />
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Người Phụ
+                        Trách</label>
+                    <% if (user && user.isManager) { %>
+                        <select id="f-staff" name="staffId" class="<%= inputCls %>">
+                            <option value="">Chọn nhân viên...</option>
+                            <% (typeof staffList !=='undefined' ? staffList : []).forEach(s=> { %>
+                                <option value="<%= s.id %>">
+                                    <%= s.ten %>
+                                        <%= s.isManager ? '👑' : '' %>
+                                </option>
+                                <% }) %>
+                        </select>
+                        <% } else { %>
+                            <input type="hidden" id="f-staff" name="staffId" value="<%= user ? user.staffId : '' %>" />
+                            <input id="f-staff-display" type="text" disabled
+                                class="rounded-lg border border-outline-variant/50 px-3 py-2.5 text-sm outline-none bg-surface-container-highest text-on-surface-variant w-full cursor-not-allowed" />
+                            <% } %>
                 </div>
                 <!-- Loại Công Trình -->
                 <div class="flex flex-col gap-1">
@@ -60,7 +79,7 @@
                         Cầu</label>
                     <select id="f-nhucau" name="nhuCau" class="<%= inputCls %>">
                         <option value="">Chọn...</option>
-                        <% ['Thiết kế KT & NT','Thiết kế KT','Thiết kế NT','Thiết kế & Thi công NT','Thi công phần thô + NCHT','Thi công Hoàn thiện CB','Thi công Thô + HTCB','Thiết kế & Thi công thô','Thiết kế & Thi công HTCB','Chia khoá trao tay', 'Cải tạo' , 'Bảo trì ' , 'Thi công SP cơ khí'].forEach(o=> { %>
+                        <% ['Thiết kế KT & NT','Thiết kế KT','Thiết kế NT','Thiết kế & Thi công NT','Thi công phần thô + NCHT','Thi công Hoàn thiện CB','Thi công Thô + HTCB','Thiết kế & Thi công thô','Thiết kế & Thi công HTCB','Chia khoá trao tay', 'Cải tạo' , 'Bảo trì ' , 'Thi công SP cơ khí' ].forEach(o=> { %>
                             <option value="<%= o %>">
                                 <%= o %>
                             </option>
@@ -72,7 +91,7 @@
                         Chi</label>
                     <input id="f-duchi" name="duChi" type="text" placeholder="VD: 2 tỷ" class="<%= inputCls %>" />
                 </div>
-                <div class="flex flex-col gap-1">
+                <div class="flex flex-col gap-1 hidden">
                     <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Trạng
                         Thái</label>
                     <select id="f-tt" name="trangThai" class="<%= inputCls %>" onchange="toggleHenBlock(this.value)">
@@ -83,34 +102,6 @@
                             </option>
                             <% }) %>
                     </select>
-                </div>
-                <div id="f-hen-block" class="col-span-2 hidden grid grid-cols-2 gap-4">
-                    <div class="flex flex-col gap-1">
-                        <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Ngày Giờ Hẹn</label>
-                        <input id="f-ngayhen" name="ngayHen" type="datetime-local" class="<%= inputCls %>" />
-                    </div>
-                    <div class="flex flex-col gap-1">
-                        <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Địa Điểm Hẹn</label>
-                        <input id="f-diadiem" name="diaDiem" type="text" placeholder="Văn phòng CBS..." class="<%= inputCls %>" />
-                    </div>
-                </div>
-                <div class="flex flex-col gap-1">
-                    <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Người Phụ
-                        Trách</label>
-                    <% if (user && user.isManager) { %>
-                        <select id="f-staff" name="staffId" class="<%= inputCls %>">
-                            <option value="">Chọn nhân viên...</option>
-                            <% (typeof staffList !=='undefined' ? staffList : []).forEach(s=> { %>
-                                <option value="<%= s.id %>">
-                                    <%= s.ten %> <%= s.isManager ? '👑' : '' %>
-                                </option>
-                            <% }) %>
-                        </select>
-                    <% } else { %>
-                        <input type="hidden" id="f-staff" name="staffId" value="<%= user ? user.staffId : '' %>" />
-                        <input id="f-staff-display" type="text" disabled
-                            class="rounded-lg border border-outline-variant/50 px-3 py-2.5 text-sm outline-none bg-surface-container-highest text-on-surface-variant w-full cursor-not-allowed" />
-                    <% } %>
                 </div>
                 <div class="flex flex-col gap-1">
                     <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Nguồn
@@ -123,6 +114,19 @@
                             </option>
                             <% }) %>
                     </select>
+                </div>
+                <div id="f-hen-block" class="col-span-2 hidden grid grid-cols-2 gap-4">
+                    <div class="flex flex-col gap-1">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Ngày Giờ
+                            Hẹn</label>
+                        <input id="f-ngayhen" name="ngayHen" type="datetime-local" class="<%= inputCls %>" />
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Địa Điểm
+                            Hẹn</label>
+                        <input id="f-diadiem" name="diaDiem" type="text" placeholder="Văn phòng CBS..."
+                            class="<%= inputCls %>" />
+                    </div>
                 </div>
                 <!-- <div class="flex flex-col gap-1">
                     <label class="text-[10px] font-black uppercase tracking-widests text-on-surface-variant">Người Nhận
@@ -178,13 +182,16 @@
 
     function openModal(customer = null) {
         const form = document.getElementById('customer-form');
-        const fields = ['tuan', 'ngay', 'ten', 'sdt', 'loai', 'nhucau', 'duchi', 'tt', 'nguon', 'noidung', 'note'];
+        const fields = ['tuan', 'ngay', 'ten', 'sdt', 'loai', 'nhucau', 'duchi', 'tt', 'nguon', 'noidung', 'note', 'ngayhen', 'diadiem'];
 
         // Reset form
         fields.forEach(f => {
             const el = document.getElementById('f-' + f);
             if (el) el.value = '';
         });
+
+        document.getElementById('f-hen-block').classList.add('hidden');
+        document.getElementById('f-hen-block').classList.remove('grid');
 
         if (customer) {
             // Edit mode
@@ -291,5 +298,27 @@
             block.classList.add('hidden');
             block.classList.remove('grid');
         }
+    }
+
+    async function handleFormSubmit(e) {
+        e.preventDefault();
+        const form = document.getElementById('customer-form');
+        const method = document.getElementById('form-method').value;
+        const action = form.action;
+
+        const params = new URLSearchParams(new FormData(form));
+        params.append('socketId', socket.id);
+
+        const res = await fetch(action, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: params.toString()
+        });
+        const data = await res.json();
+        const el = document.getElementById(data.ok ? 'msg-success' : 'msg-error');
+        closeModal()
+        el.textContent = data.message;
+        el.classList.remove('hidden');
+        setTimeout(() => el.classList.add('hidden'), 3000);           
     }
 </script>

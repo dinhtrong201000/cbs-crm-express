@@ -1,0 +1,67 @@
+<div id="filter-bar"
+    class="gap-3 flex-wrap items-center bg-surface-container-lowest rounded-xl border border-outline-variant/15 p-4">
+    <form method="GET" action="/customers" class="flex gap-3 flex-wrap items-center w-full">
+        <input type="hidden" name="month" value="<%= selectedMonth %>" />
+        <input type="hidden" name="year" value="<%= selectedYear %>" />
+        <div class="relative flex-1 min-w-[180px]">
+            <span
+                class="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-on-surface-variant text-sm">search</span>
+            <input name="search" value="<%= filters.search %>" placeholder="Tìm tên, SĐT..."
+                class="w-full bg-surface-container-low border border-outline-variant/30 rounded-lg pl-9 pr-4 py-2 text-sm outline-none" />
+        </div>
+        <select name="tuan"
+            class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
+            <option value="">Tất cả tuần</option>
+            <% ['Tuần 1','Tuần 2','Tuần 3','Tuần 4','Tuần 5'].forEach(o=> { %>
+                <option value="<%= o %>" <%=('Tuần ' + filters.fTuan) === o ? ' selected' : '' %>><%= o %>
+                </option>
+                <% }) %>
+        </select>
+        <select name="loai"
+            class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
+            <option value="">Tất cả loại CT</option>
+            <% ['Nhà Phố','Nhà ở + VP','Nhà ở Riêng lẻ','Biệt thự','Toà nhà VP','CHDV','Nhà thép + nhà lắp ghép','Căn hộ','Trường học','Dự án','Cải tạo VP','Toà nha chung cư','Cơ Khí','Cà phê - Nhà Hàng','Khác'].forEach(o=> { %>
+                <option value="<%= o %>" <%=filters.fLoai===o ? 'selected' : '' %>><%= o %>
+                </option>
+                <% }) %>
+        </select>
+        <select name="nhuCau"
+            class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
+            <option value="">Tất cả nhu cầu</option>
+            <% ['Thiết kế KT & NT','Thiết kế KT','Thiết kế NT','Thiết kế & Thi công NT','Thi công phần thô + NCHT','Thi công Hoàn thiện CB','Thi công Thô + HTCB','Thiết kế & Thi công thô','Thiết kế & Thi công HTCB','Chia khoá trao tay', 'Cải tạo' , 'Bảo trì ' , 'Thi công SP cơ khí' ].forEach(o=> { %>
+                <option value="<%= o %>" <%=filters.fNhuCau===o ? 'selected' : '' %>><%= o %>
+                </option>
+                <% }) %>
+        </select>
+        <select name="nguoiPT"
+            class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
+            <option value="">Tất cả người PT</option>
+            <% staffList.forEach(s=> { %>
+                <option value="<%= s.id %>" <%=filters.fNguoiPT==s.id ? 'selected' : '' %>><%= s.ten %>
+                </option>
+                <% }) %>
+        </select>
+        <select name="tt"
+            class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
+            <option value="">Tất cả trạng thái</option>
+            <% ['Đang xem xét','Báo giá sơ bộ','Báo giá chi tiết','Hẹn gặp KH','Đã ký hợp đồng','Đóng'].forEach(o=> { %>
+                <option value="<%= o %>" <%=filters.fTT===o ? 'selected' : '' %>><%= o %>
+                </option>
+                <% }) %>
+        </select>
+        <select name="nguon"
+            class="bg-surface-container-low border border-outline-variant/30 rounded-lg pl-3 pr-7 py-2 text-sm outline-none">
+            <option value="">Tất cả nguồn</option>
+            <% ['FB MKT','Hotline','Cá nhân','CTC/Đối tác','Thị trường','Zalo','Giới thiệu','Email/Website','Google','Telesale'].forEach(o=> { %>
+                <option value="<%= o %>" <%=filters.fNguon===o ? 'selected' : '' %>><%= o %>
+                </option>
+                <% }) %>
+        </select>
+        <button type="submit"
+            class="bg-primary text-white px-4 py-2 rounded-lg text-sm font-bold hover:brightness-110 transition-all">Lọc</button>
+        <a href="/customers"
+            class="flex items-center gap-1 text-on-surface-variant text-sm font-bold px-3 py-2 hover:bg-surface-container-high rounded-lg transition-all">
+            <span class="material-symbols-outlined text-sm">close</span>Reset
+        </a>
+    </form>
+</div>

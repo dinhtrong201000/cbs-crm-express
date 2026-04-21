@@ -1,6 +1,7 @@
 const { Customer, Staff } = require("../models");
 const { Op } = require("sequelize");
 
+
 function formatNgay(val) {
     if (!val) return "";
     // Nếu dạng yyyy-MM-dd thì convert sang dd/MM/yyyy
@@ -119,7 +120,7 @@ module.exports = {
                 loai: req.body.loai || "",
                 nhuCau: req.body.nhuCau || "",
                 duChi: req.body.duChi || "",
-                trangThaiLL: req.body.trangThaiLL || "",
+                trangThaiLL: "Chưa liên hệ",
                 trangThai: req.body.trangThai || "",
                 nguoiPT: staff?.ten || req.body.nguoiPT || "",
                 staffId: req.body.staffId || null,
@@ -133,12 +134,13 @@ module.exports = {
                 ghiChuHen: req.body.ghiChuHen || "",
             });
 
-            req.flash("success", "Thêm khách hàng thành công!");
-            res.redirect("back");
+            req.app.get("io").emit("customer:created", {
+                socketId: req.body.socketId
+            });
+            res.json({ ok: true, message: "Thêm khách hàng thành công!" });
         } catch (err) {
             console.error(err);
-            req.flash("error", "Có lỗi xảy ra");
-            res.redirect("back");
+            res.json({ ok: false, message: "Có lỗi xảy ra" });
         }
     },
 
@@ -177,26 +179,44 @@ module.exports = {
                 ghiChuHen: req.body.ghiChuHen || "",
             });
 
-            req.flash("success", "Cập nhật thành công!");
-            res.redirect(back);
+            req.app.get("io").emit("customer:updated", {
+                customer: {
+                    id: customer.id,
+                    ten: customer.ten,
+                    sdt: customer.sdt,
+                    loai: customer.loai,
+                    nhuCau: customer.nhuCau,
+                    duChi: customer.duChi,
+                    trangThai: customer.trangThai,
+                    nguoiPT: customer.nguoiPT,
+                    nguon: customer.nguon,
+                    noiDung: customer.noiDung,
+                    note: customer.note,
+                    ngay: customer.ngay,
+                    tuan: customer.tuan,
+                    tt: customer.tt,
+                    diaDiem: customer.diaDiem,
+                    ngayHen: customer.ngayHen,
+                    staffId: customer.staffId,
+                }
+            });
+            res.json({ ok: true, message: "Cập nhật thành công!" });
         } catch (err) {
             console.error(err);
-            req.flash("error", "Có lỗi xảy ra");
-            res.redirect(back);
+            res.json({ ok: false, message: "Có lỗi xảy ra" });
         }
     },
 
     // Xóa khách hàng
     async destroy(req, res) {
         try {
+            console.log(req.params.id)
             await Customer.destroy({ where: { id: req.params.id } });
-
-            req.flash("success", "Xóa thành công!");
-            res.redirect("/customers");
+            req.app.get("io").emit("customer:deleted", { id: req.params.id });
+            res.json({ ok: true, message: "Xóa thành công!" });
         } catch (err) {
             console.error(err);
-            req.flash("error", "Có lỗi xảy ra");
-            res.redirect("/customers");
+            res.json({ ok: false, message: "Có lỗi xảy ra" });
         }
     },
 

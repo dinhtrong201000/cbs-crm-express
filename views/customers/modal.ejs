@@ -1,0 +1,163 @@
+<!-- Popup hẹn gặp KH -->
+<div id="hen-popup" class="hidden fixed inset-0 z-[999] flex items-center justify-center bg-black/40 backdrop-blur-sm"
+    onclick="if(event.target===this)closeHenPopup()">
+    <div class="bg-white rounded-2xl shadow-2xl border border-outline-variant/20 w-80 p-6">
+        <div class="flex items-center justify-between mb-4">
+            <div>
+                <h4 class="font-bold text-on-surface">Lịch hẹn gặp KH</h4>
+                <p class="text-[11px] text-on-surface-variant mt-0.5">Nhập thông tin cuộc hẹn</p>
+            </div>
+            <button onclick="closeHenPopup()"
+                class="p-1.5 hover:bg-surface-container-high rounded-lg transition-all text-on-surface-variant">
+                <span class="material-symbols-outlined text-sm">close</span>
+            </button>
+        </div>
+        <div class="flex flex-col gap-3">
+            <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Ngày giờ
+                    hẹn</label>
+                <input id="hen-ngay" type="datetime-local"
+                    class="rounded-lg border border-outline-variant/50 px-3 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 outline-none bg-surface-container-low w-full" />
+            </div>
+            <div class="flex flex-col gap-1">
+                <label class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant">Địa điểm</label>
+                <input id="hen-diadiem" type="text" placeholder="Văn phòng CBS, quán cafe..."
+                    class="rounded-lg border border-outline-variant/50 px-3 py-2.5 text-sm focus:ring-2 focus:ring-primary/20 outline-none bg-surface-container-low w-full" />
+            </div>
+            <div class="flex gap-2 mt-1">
+                <button onclick="closeHenPopup()"
+                    class="flex-1 py-2.5 rounded-lg border border-outline-variant/30 text-sm font-bold text-on-surface-variant hover:bg-surface-container-low transition-all">Bỏ
+                    qua</button>
+                <button onclick="confirmHen()"
+                    class="flex-1 py-2.5 rounded-lg bg-primary text-white text-sm font-bold hover:brightness-110 transition-all active:scale-95">Xác
+                    nhận</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- View Modal -->
+<div id="view-modal-bg" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-sm"
+    onclick="if(event.target===this)closeViewModal()">
+    <div
+        class="bg-white rounded-2xl border border-outline-variant/20 w-full max-w-xl max-h-[90vh] overflow-y-auto shadow-2xl custom-scrollbar mx-4">
+
+        <!-- Header -->
+        <div
+            class="sticky top-0 bg-white border-b border-outline-variant/15 px-6 py-4 flex justify-between items-center z-10">
+            <div class="flex items-center gap-3">
+                <div id="vm-avatar"
+                    class="w-10 h-10 rounded-lg bg-primary flex items-center justify-center text-white font-bold text-sm shrink-0">
+                </div>
+                <div>
+                    <h3 id="vm-ten" class="text-base font-bold text-on-surface"></h3>
+                    <p id="vm-sdt" class="text-xs text-on-surface-variant"></p>
+                </div>
+            </div>
+            <button onclick="closeViewModal()"
+                class="p-2 text-on-surface-variant hover:bg-surface-container-high rounded-full transition-all">
+                <span class="material-symbols-outlined">close</span>
+            </button>
+        </div>
+
+        <!-- Body -->
+        <div class="p-6 flex flex-col gap-4">
+
+            <!-- Badges -->
+            <div class="flex flex-wrap gap-2" id="vm-badges"></div>
+
+            <!-- Thông tin cơ bản -->
+            <div class="bg-surface-container-low rounded-xl p-4 grid grid-cols-2 gap-3">
+                <div>
+                    <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Tuần /
+                        Ngày</div>
+                    <div id="vm-tuan-ngay" class="text-sm font-bold text-on-surface"></div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Loại CT
+                    </div>
+                    <div id="vm-loai" class="text-sm text-on-surface"></div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Nhu Cầu
+                    </div>
+                    <div id="vm-nhucau" class="text-sm text-on-surface"></div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Dự Chi
+                    </div>
+                    <div id="vm-duchi" class="text-sm font-bold text-primary"></div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Nguồn KH
+                    </div>
+                    <div id="vm-nguon" class="text-sm text-on-surface"></div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Email
+                    </div>
+                    <div id="vm-email" class="text-sm text-on-surface"></div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Người PT
+                    </div>
+                    <div id="vm-nguoipt" class="text-sm text-on-surface"></div>
+                </div>
+                <div>
+                    <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-1">Người NĐ
+                    </div>
+                    <div id="vm-nnd" class="text-sm text-on-surface"></div>
+                </div>
+            </div>
+
+            <!-- Lịch hẹn -->
+            <div id="vm-hen-block" class="hidden bg-purple-50 border border-purple-100 rounded-xl p-4">
+                <div class="text-[10px] font-black uppercase tracking-widest text-purple-500 mb-2">Lịch Hẹn</div>
+                <div class="flex flex-col gap-1">
+                    <div class="flex items-center gap-2 text-sm text-on-surface"><span
+                            class="material-symbols-outlined text-purple-400 text-base">calendar_today</span><span
+                            id="vm-ngayhen"></span></div>
+                    <div class="flex items-center gap-2 text-sm text-on-surface"><span
+                            class="material-symbols-outlined text-purple-400 text-base">location_on</span><span
+                            id="vm-diadiem"></span></div>
+                </div>
+            </div>
+
+            <!-- Nội dung -->
+            <div id="vm-noidung-block" class="hidden">
+                <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Nội Dung Sơ
+                    Bộ</div>
+                <p id="vm-noidung"
+                    class="text-sm text-on-surface-variant leading-relaxed bg-surface-container-low rounded-xl p-4"></p>
+            </div>
+
+            <!-- Ghi chú -->
+            <div id="vm-note-block" class="hidden">
+                <div class="text-[10px] font-black uppercase tracking-widest text-on-surface-variant mb-2">Ghi Chú</div>
+                <p id="vm-note"
+                    class="text-sm text-on-surface-variant leading-relaxed bg-surface-container-low rounded-xl p-4"></p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Confirm Delete Dialog -->
+<div id="confirm-dialog" class="hidden fixed inset-0 z-[999] items-center justify-center bg-black/40 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl border border-outline-variant/20 w-80 p-6">
+        <div class="flex items-center gap-3 mb-4">
+            <div class="w-10 h-10 rounded-full bg-error-container flex items-center justify-center shrink-0">
+                <span class="material-symbols-outlined text-tertiary text-lg">delete</span>
+            </div>
+            <div>
+                <h4 class="font-bold text-on-surface">Xoá khách hàng</h4>
+                <p id="confirm-message" class="text-[11px] text-on-surface-variant mt-0.5"></p>
+            </div>
+        </div>
+        <div class="flex gap-2 mt-2">
+            <button onclick="closeConfirm()"
+                class="flex-1 py-2.5 rounded-lg border border-outline-variant/30 text-sm font-bold text-on-surface-variant hover:bg-surface-container-low transition-all">Huỷ</button>
+            <button id="confirm-ok"
+                class="flex-1 py-2.5 rounded-lg bg-tertiary text-white text-sm font-bold hover:brightness-110 transition-all active:scale-95">Xoá</button>
+        </div>
+    </div>
+</div>

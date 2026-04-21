@@ -1,0 +1,237 @@
+<div
+    class="flex-1 bg-surface-container-lowest rounded-xl border border-outline-variant/15 flex flex-col overflow-hidden shadow-sm">
+    <div class="overflow-x-auto custom-scrollbar flex-1">
+        <table class="w-full text-left" style="min-width:1200px">
+            <thead
+                class="sticky top-0 bg-surface-container-low/90 backdrop-blur-md z-20 border-b border-outline-variant/15">
+                <tr>
+                    <% ['Tuần/Ngày','Loại CT','Nhu Cầu','Thông Tin KH','Nội Dung Sơ Bộ','Dự Chi','PT/Ngày CN','Trạng Thái LL','Trạng Thái KH','Thao Tác'].forEach(h=> { %>
+                        <th
+                            class="py-4 px-5 text-[10px] uppercase tracking-widest font-black text-on-surface-variant whitespace-nowrap">
+                            <%= h %>
+                        </th>
+                        <% }) %>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-outline-variant/10">
+                <% if (customers.length===0) { %>
+                    <tr>
+                        <td colspan="8" class="py-16 text-center text-on-surface-variant/50">
+                            <span class="material-symbols-outlined text-5xl block mb-3">search_off</span>
+                            <p class="text-sm font-medium">Không tìm thấy khách hàng nào</p>
+                        </td>
+                    </tr>
+                    <% } %>
+                        <% customers.forEach(r=> { %>
+                            <% const sc={ 'Đang xem xét' : 'bg-blue-50 text-blue-600' , 'Báo giá sơ bộ' : 'bg-amber-100 text-amber-700' , 'Báo giá chi tiết' : 'bg-orange-100 text-orange-700' , 'Hẹn gặp KH' : 'bg-purple-100 text-purple-700' , 'Đã ký hợp đồng' : 'bg-green-100 text-green-700' , 'Đóng' : 'bg-red-100 text-red-500' , }[r.trangThai] || 'bg-surface-container text-on-surface-variant' ; %>
+                                <tr data-customer-id="<%= r.id %>"
+                                    class="hover:bg-surface-container-low/50 transition-colors cursor-default group">
+                                    <td class="py-5 px-5">
+                                        <div class="cell-tuan-tt">
+                                            <div class="font-bold text-primary text-sm tabular-nums">#W<%= r.tuan %>-<%=
+                                                        String(r.tt).padStart(2,'0') %>
+                                            </div>
+                                            <div class="text-[11px] text-on-surface-variant font-medium mt-0.5">
+                                                <%= r.ngay||'—' %>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td class="py-5 px-5">
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <span
+                                                class="px-2 py-0.5 bg-secondary-container text-on-secondary-container text-[10px] font-bold rounded uppercase cell-loai">
+                                                <%= r.loai||'—' %>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="py-5 px-5">
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <span
+                                                class="px-2 py-0.5 bg-outline-variant/20 text-on-surface text-[10px] font-bold rounded uppercase cell-nhucau">
+                                                <%= r.nhuCau||'—' %>
+                                            </span>
+                                        </div>
+                                    </td>
+                                    <td class="py-5 px-5">
+                                        <div class="flex items-center gap-3">
+                                            <div
+                                                class="w-9 h-9 rounded-lg bg-surface-container-highest flex items-center justify-center text-on-surface-variant font-bold text-xs shrink-0">
+                                                <%= (r.ten||'?').split(' ').slice(-2).map(w=>w[0]).join('').toUpperCase().slice(0,2) %>
+                </div>
+                <div>
+                  <div class="font-bold text-sm cell-ten"><%= r.ten||' —' %>
+                                            </div>
+                                            <div class="text-[11px] text-on-surface-variant cell-sdt">
+                                                <%= r.sdt||'—' %>
+                                            </div>
+                                            
+                                            <div class="text-[10px] text-on-surface-variant/60 cell-nguon">
+                                                <% if (r.nguon) { %>
+                                                    <%= r.nguon %>
+                                                <% } %>
+                                            </div>
+                                                
+                                        </div>
+    </div>
+    </td>
+    <td class="py-5 px-5 max-w-[200px]">
+        <p class="text-xs text-on-surface-variant line-clamp-2 leading-relaxed cell-noidung">
+            <%= r.noiDung||'—' %>
+        </p>
+    </td>
+    <td class="py-5 px-5 text-right">
+        <div class="font-bold text-sm text-on-surface cell-duchi">
+            <%= r.duChi||'—' %>
+        </div>
+    </td>
+    <td class="py-5 px-5 text-right">        
+        <div class="font-bold text-sm text-on-surface cell-nguoipt">
+            <% if (r.nguoiPT) { %>
+                <%= r.nguoiPT %>
+            <% } else { %>
+                —
+            <% } %>
+        </div>
+        
+        <div class="text-[11px] text-on-surface-variant font-medium mt-0.5">
+            <%= new Date(r.updatedAt).toLocaleDateString('vi-VN', { day: '2-digit' , month: '2-digit' ,
+                year: 'numeric' }) %>
+        </div>
+    </td>
+    <td class="py-5 px-5" onmouseenter="hideTip()">
+        <div class="flex justify-center">
+            <div class="relative status-wrapper">
+                <% const scLL={ 'Chưa liên hệ' : 'bg-secondary-container text-on-secondary-container' , 'Đã liên hệ' : 'bg-green-100 text-green-700' , 'Không lh được' :'bg-tertiary-container text-on-tertiary', 'Thông tin sai' :'bg-amber-container text-amber', }[r.trangThaiLL] || 'bg-surface-container text-on-surface-variant' ; %>
+                    <button onclick="toggleStatusLLMenu(event, <%= r.id %>)"
+                        class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer hover:brightness-90 transition-all <%= scLL %>"
+                        title="Nhấp để đổi trạng thái liên hệ">
+                        <%= r.trangThaiLL || '—' %>
+                            <span class="material-symbols-outlined" style="font-size:11px">expand_more</span>
+                    </button>
+
+                    <div id="status-ll-menu-<%= r.id %>"
+                        class="hidden absolute z-50 top-full mt-1 left-1/2 -translate-x-1/2 bg-surface-container-lowest border border-outline-variant/20 rounded-xl shadow-lg overflow-hidden"
+                        style="min-width:150px">
+                        <% ['Chưa liên hệ','Đã liên hệ','Không lh được','Thông tin sai'].forEach(opt=> { %> <% const optLLCls={ 'Chưa liên hệ' : 'bg-secondary-container text-on-secondary-container' , 'Đã liên hệ' : 'bg-green-100 text-green-700' , 'Không lh được' :'bg-tertiary-container text-on-tertiary', 'Thông tin sai' :'bg-amber-container text-amber', }[opt] || '' ; %>
+                                <button onclick="changeStatusLL(<%= r.id %>, '<%= opt %>', this)"
+                                    class="flex items-center gap-2 w-full px-3 py-2.5 text-left text-xs hover:bg-surface-container-low transition-colors <%= r.trangThaiLL === opt ? 'font-bold' : 'font-medium' %>">
+                                    <span class="inline-block w-2 h-2 rounded-full <%= optLLCls %>"></span>
+                                    <%= opt %>
+                                        <% if (r.trangThaiLL===opt) { %>
+                                            <span class="material-symbols-outlined ml-auto text-primary"
+                                                style="font-size:14px">check</span>
+                                            <% } %>
+                                </button>
+                                <% }) %>
+                    </div>
+            </div>
+        </div>
+    </td>
+    <td class="py-5 px-5" onmouseenter="hideTip()">
+        <div class="flex justify-center">
+            <div class="relative status-wrapper">
+                <!-- Badge hiển thị -->
+                <button onclick="toggleStatusMenu(event, <%= r.id %>)"
+                    class="inline-flex items-center gap-1 px-2.5 py-1 rounded text-[10px] font-bold uppercase tracking-wide whitespace-nowrap cursor-pointer hover:brightness-90 transition-all <%= sc %>"
+                    title="Nhấp để đổi trạng thái">
+                    <%= r.trangThai||'—' %>
+                        <span class="material-symbols-outlined" style="font-size:11px">expand_more</span>
+                </button>
+
+                <!-- Dropdown menu -->
+                <div id="status-menu-<%= r.id %>"
+                    class="hidden absolute z-50 top-full mt-1 left-1/2 -translate-x-1/2 bg-surface-container-lowest border border-outline-variant/20 rounded-xl shadow-lg overflow-hidden"
+                    style="min-width:140px">
+                    <% ['Đang xem xét','Báo giá sơ bộ','Báo giá chi tiết','Hẹn gặp KH','Đã ký hợp đồng','Đóng'].forEach(opt=> { %>
+                        <% const optCls={ 'Đang xem xét' : 'bg-blue-50 text-blue-600' , 'Báo giá sơ bộ' : 'bg-amber-100 text-amber-700' , 'Báo giá chi tiết' : 'bg-orange-100 text-orange-700' , 'Hẹn gặp KH' : 'bg-purple-100 text-purple-700' , 'Đã ký hợp đồng' : 'bg-green-100 text-green-700' , 'Đóng' : 'bg-red-100 text-red-500' , }[opt] || '' ; %>
+                            <button
+                                onclick="<%= opt === 'Hẹn gặp KH' ? `openHenPopup(${r.id}, this)` : `changeStatus(${r.id}, '${opt}', this)` %>"
+                                class="flex items-center gap-2 w-full px-3 py-2.5 text-left text-xs hover:bg-surface-container-low transition-colors <%= r.trangThai === opt ? 'font-bold' : 'font-medium' %>">
+                                <span class="inline-block w-2 h-2 rounded-full <%= optCls %>"></span>
+                                <%= opt %>
+                                    <% if (r.trangThai===opt) { %>
+                                        <span class="material-symbols-outlined ml-auto text-primary"
+                                            style="font-size:14px">check</span>
+                                        <% } %>
+                            </button>
+                            <% }) %>
+                </div>
+            </div>
+        </div>
+    </td>
+    <td class="py-5 px-5" onmouseenter="hideTip()">
+        <div class="flex items-center gap-2 justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+            <button class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-all"
+                title="Xem" data-id="<%= r.id %>" data-tuan="<%= r.tuan %>" data-ngay="<%= r.ngay %>"
+                data-ten="<%= r.ten %>" data-sdt="<%= r.sdt %>" data-loai="<%= r.loai %>" data-nhucau="<%= r.nhuCau %>"
+                data-duchi="<%= r.duChi %>" data-trangthai="<%= r.trangThai %>" data-trangthaill="<%= r.trangThaiLL %>"
+                data-nguoipt="<%= r.nguoiPT %>" data-nguon="<%= r.nguon %>" data-nnd="<%= r.nnd %>"
+                data-email="<%= r.email %>" data-noidung="<%= r.noiDung || '' %>" data-note="<%= r.note || '' %>"
+                data-diadiem="<%= r.diaDiem || '' %>"
+                data-ngayhen="<%= r.ngayHen ? new Date(r.ngayHen).toISOString() : '' %>"
+                onclick="openViewModalFromBtn(this)">
+                <span class="material-symbols-outlined text-sm">visibility</span>
+            </button>
+            <% if (user && user.chucVu !=='manage' ) { %>
+                <button class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-all"
+                    title="Sửa" data-id="<%= r.id %>" data-tuan="<%= r.tuan %>" data-ngay="<%= r.ngay %>"
+                    data-ten="<%= r.ten %>" data-sdt="<%= r.sdt %>" data-loai="<%= r.loai %>"
+                    data-nhucau="<%= r.nhuCau %>" data-duchi="<%= r.duChi %>" data-trangthai="<%= r.trangThai %>"
+                    data-staffid="<%= r.staffId || '' %>"
+                    data-staffname="<%= r.Staff ? r.Staff.ten : r.nguoiPT || '' %>" data-nguon="<%= r.nguon %>"
+                    data-nnd="<%= r.nnd %>" data-email="<%= r.email %>" data-noidung="<%= r.noiDung || '' %>"
+                    data-note="<%= r.note || '' %>" data-diadiem="<%= r.diaDiem || '' %>"
+                    data-ngayhen="<%= r.ngayHen ? new Date(r.ngayHen).toISOString().slice(0,16) : '' %>"
+                    onclick="openModalFromBtn(this)">
+                    <span class="material-symbols-outlined text-sm">edit</span>
+                </button>
+                <button onclick="deleteCustomer(<%= r.id %>, '<%= r.ten.replace(/'/g, " \\'") %>')"
+                    class="p-1.5 rounded-lg hover:bg-error-container text-on-surface-variant hover:text-tertiary
+                    transition-all" title="Xoá">
+                    <span class="material-symbols-outlined text-sm">delete</span>
+                </button>
+                <% } %>
+        </div>
+    </td>
+    </tr>
+    <% }) %>
+        </tbody>
+        </table>
+</div>
+
+<!-- Pagination -->
+<div
+    class="bg-surface-container-low px-6 py-3 flex justify-between items-center border-t border-outline-variant/15 shrink-0">
+    <div class="text-xs text-on-surface-variant font-medium">
+        Hiển thị <span class="text-on-surface font-bold">
+            <%= customers.length %>
+        </span>
+        trong <span class="text-on-surface font-bold">
+            <%= pagination.total %>
+        </span> khách hàng
+    </div>
+    <% if (pagination.totalPages> 1) { %>
+        <div class="flex items-center gap-1">
+            <% if (pagination.page> 1) { %>
+                <a href="?page=<%= pagination.page - 1 %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&tuan=<%= filters.fTuan %>&loai=<%= filters.fLoai %>&nhuCau=<%= filters.fNhuCau %>&nguoiPT=<%= filters.fNguoiPT %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
+                    class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-colors">
+                    <span class="material-symbols-outlined text-sm">chevron_left</span>
+                </a>
+                <% } %>
+                    <% for(let i=1; i<=pagination.totalPages; i++) { %>
+                        <a href="?page=<%= i %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&tuan=<%= filters.fTuan %>&loai=<%= filters.fLoai %>&nhuCau=<%= filters.fNhuCau %>&nguoiPT=<%= filters.fNguoiPT %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
+                            class="w-8 h-8 flex items-center justify-center text-xs font-bold rounded-lg transition-colors
+                 <%= i === pagination.page ? 'bg-primary text-white shadow-sm' : 'text-on-surface-variant hover:bg-surface-container-high' %>">
+                            <%= i %>
+                        </a>
+                        <% } %>
+                            <% if (pagination.page < pagination.totalPages) { %>
+                                <a href="?page=<%= pagination.page + 1 %>&month=<%= selectedMonth %>&year=<%= selectedYear %>&search=<%= filters.search %>&tuan=<%= filters.fTuan %>&loai=<%= filters.fLoai %>&nhuCau=<%= filters.fNhuCau %>&nguoiPT=<%= filters.fNguoiPT %>&tt=<%= filters.fTT %>&nguon=<%= filters.fNguon %>"
+                                    class="p-1.5 rounded-lg hover:bg-surface-container-high text-on-surface-variant transition-colors">
+                                    <span class="material-symbols-outlined text-sm">chevron_right</span>
+                                </a>
+                                <% } %>
+        </div>
+        <% } %>
+</div>
+</div>
