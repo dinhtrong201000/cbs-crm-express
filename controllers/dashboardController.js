@@ -27,6 +27,22 @@ module.exports = {
 
         const recent = [...customers].reverse().slice(0, 6);
 
+        const d = now.getDate();
+        const m = now.getMonth() + 1;
+        const y = now.getFullYear();
+
+        let tuanHienTai = 1;
+        for (let i = 2; i <= d; i++) {
+            if (new Date(y, m - 1, i).getDay() === 1) tuanHienTai++;
+        }
+
+        const khTuanNay = customers.filter(r => r.tuan === tuanHienTai).length;
+
+        const cuocHenSapDen = customers.filter(r => {
+            if (!r.ngayHen) return false;
+            return new Date(r.ngayHen) > now;
+        }).length;
+
         // Set vào locals để layout dùng được
         res.locals.customers = customers;
         res.locals.staffList = staffList;
@@ -39,7 +55,7 @@ module.exports = {
             customers,
             recent,
             staffList,
-            kpi: { total, baoGiaSoBo, baoGiaChiTiet, cuocHenGapKH },
+            kpi: { total, baoGiaSoBo, baoGiaChiTiet, cuocHenGapKH, khTuanNay, cuocHenSapDen },
             selectedMonth: month,
             selectedYear: year,
         });

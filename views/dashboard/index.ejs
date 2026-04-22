@@ -26,11 +26,12 @@
 
     <!-- KPI Cards -->
     <div class="grid grid-cols-4 gap-5">
-        <% const kpiCards=[ { label: 'Tổng Khách Hàng' , val: kpi.total, icon: 'groups' , color: 'text-primary' ,
-            trend: 'Tháng này' }, { label: 'Báo giá sơ bộ' , val: kpi.baoGiaSoBo, icon: 'check_circle' , color: 'text-primary' ,
-            trend: `Tháng này` }, { label: 'Báo giá chi tiết' , val:
-            kpi.baoGiaChiTiet, icon: 'schedule' , color: 'text-amber' , trend: 'Tháng này' }, { label: 'Cuộc hẹn gặp KH' ,
-            val: kpi.cuocHenGapKH, icon: 'warning' , color: 'text-tertiary' , trend: 'Tháng này' }, ] %>
+        <% const kpiCards=[
+            { label: 'Tổng Khách Hàng', val: kpi.total, icon: 'groups', color: 'text-emerald-500', trend: `+${kpi.khTuanNay} tuần này` },
+            { label: 'Báo giá sơ bộ', val: kpi.baoGiaSoBo, icon: 'request_quote', color: 'text-amber-500', trend: 'Tháng này' },
+            { label: 'Báo giá chi tiết', val: kpi.baoGiaChiTiet, icon: 'description', color: 'text-blue-500', trend: 'Tháng này' },
+            { label: 'Cuộc hẹn gặp KH', val: kpi.cuocHenGapKH, icon: 'calendar_month', color: 'text-violet-500', trend: `+${kpi.cuocHenSapDen} sắp diễn ra` },
+        ] %>
             <% kpiCards.forEach(c=> { %>
                 <div class="bg-surface-container-lowest p-5 rounded-xl border border-outline-variant/15 shadow-sm">
                     <div class="flex items-center justify-between mb-3">
@@ -45,6 +46,7 @@
                         <%= c.val %>
                     </div>
                     <div class="mt-2 text-[10px] font-bold <%= c.color %>">
+                        <span class="material-symbols-outlined text-sm">trending_up</span>
                         <%= c.trend %>
                     </div>
                 </div>
@@ -215,7 +217,15 @@
                         padding: 10,
                         cornerRadius: 8,
                         callbacks: {
-                            label: (ctx) => ` ${ctx.label}: ${ctx.parsed}${type === 'doughnut' ? ` (${Math.round(ctx.parsed / ctx.dataset.data.reduce((a,b)=>a+b,0) * 100)}%)` : ''}`
+                            label: (ctx) => {
+                                const total = ctx.dataset.data.reduce((a, b) => a + b, 0);
+                                const pct = total > 0 ? Math.round(ctx.parsed.y / total * 100) : 0;
+                                if (type === 'doughnut') {
+                                    const pctD = Math.round(ctx.parsed / total * 100);
+                                    return ` ${ctx.label}: ${ctx.parsed} (${pctD}%)`;
+                                }
+                                return ` ${ctx.label}: ${ctx.parsed.y} (${pct}%)`;
+                            }
                         }
                     },
                 },
